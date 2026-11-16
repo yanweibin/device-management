@@ -1,0 +1,294 @@
+<h2 class="sr-only">F8 设备履历档案 — 功能设计方案</h2>
+
+<div style="max-width: 900px; margin: 0 auto; font-family: var(--font-sans); padding: 0 24px;">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 0.5px solid var(--color-border-tertiary);">
+    <div>
+      <h1 style="font-size: 20px; font-weight: 500; margin: 0 0 4px 0;">F8 设备履历档案 — 功能设计方案</h1>
+      <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0;">全生命周期聚合 | 时间线视图 | 零新表 | 纯聚合</p>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <span style="background: var(--color-background-info); color: var(--color-text-info); font-size: 12px; padding: 2px 8px; border-radius: 12px;">0张新表</span>
+      <span style="background: var(--color-background-success); color: var(--color-text-success); font-size: 12px; padding: 2px 8px; border-radius: 12px;">1个API</span>
+      <span style="background: var(--color-background-warning); color: var(--color-text-warning); font-size: 12px; padding: 2px 8px; border-radius: 12px;">1个Tab</span>
+    </div>
+  </div>
+
+  <!-- 核心概念 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #378ADD;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">核心概念</h2>
+    </div>
+    <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-info); border-radius: var(--border-radius-lg); padding: 18px;">
+      <p style="font-size: 13px; margin: 0 0 12px 0;">
+        <b>设备履历档案</b> = 把散落在各模块中与这台设备相关的<b>所有事件</b>，按时间线聚合到一页展示。
+      </p>
+      <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 12px;">
+        <div style="text-align: center; padding: 10px 6px; background: var(--color-background-secondary); border-radius: 8px;">
+          <p style="font-size: 16px; margin: 0;">+</p><p style="font-size: 11px; margin: 2px 0 0 0;">设备创建</p>
+        </div>
+        <div style="text-align: center; padding: 10px 6px; background: #EEEDFE; border-radius: 8px;">
+          <p style="font-size: 16px; margin: 0; color: #7F77DD;">+</p><p style="font-size: 11px; margin: 2px 0 0 0;">参数变更</p>
+        </div>
+        <div style="text-align: center; padding: 10px 6px; background: #E6F1FB; border-radius: 8px;">
+          <p style="font-size: 16px; margin: 0; color: #378ADD;">+</p><p style="font-size: 11px; margin: 2px 0 0 0;">文档上传</p>
+        </div>
+        <div style="text-align: center; padding: 10px 6px; background: #FAEEDA; border-radius: 8px;">
+          <p style="font-size: 16px; margin: 0; color: #EF9F27;">+</p><p style="font-size: 11px; margin: 2px 0 0 0;">计划检修</p>
+        </div>
+        <div style="text-align: center; padding: 10px 6px; background: #FCEBEB; border-radius: 8px;">
+          <p style="font-size: 16px; margin: 0; color: #E24B4A;">+</p><p style="font-size: 11px; margin: 2px 0 0 0;">抢修记录</p>
+        </div>
+        <div style="text-align: center; padding: 10px 6px; background: #EAF3DE; border-radius: 8px;">
+          <p style="font-size: 16px; margin: 0; color: #639922;">+</p><p style="font-size: 11px; margin: 2px 0 0 0;">备件消耗</p>
+        </div>
+        <div style="text-align: center; padding: 10px 6px; background: #FBEAF0; border-radius: 8px;">
+          <p style="font-size: 16px; margin: 0; color: #D4537E;">+</p><p style="font-size: 11px; margin: 2px 0 0 0;">状态变更</p>
+        </div>
+      </div>
+      <p style="font-size: 13px; margin: 0; font-weight: 500; text-align: center;">
+        = <b>统一时间线</b>，一眼看清这台设备从投用到今天的完整经历
+      </p>
+    </div>
+  </div>
+
+  <!-- 当前 vs 设计 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #7F77DD;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">现状 vs 设计</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-lg); padding: 16px;">
+        <p style="font-weight: 500; font-size: 14px; margin: 0 0 8px 0; color: #BA7517;">现在 — 7个Tab，数据分散</p>
+        <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.8;">
+          <p style="margin: 0 0 4px 0;">想知道一台设备的历史：<b>需要逐个点开6-7个Tab</b></p>
+          <p style="margin: 0 0 4px 0;">各Tab之间<b>时间不连续</b>，无法串起来看</p>
+          <p style="margin: 0 0 4px 0;">备件消耗数据在检修Tab里，<b>没有独立展示</b></p>
+          <p style="margin: 0;">回答不了："这台设备今年修了几次？用了哪些备件？"</p>
+        </div>
+      </div>
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-info); border-radius: var(--border-radius-lg); padding: 16px;">
+        <p style="font-weight: 500; font-size: 14px; margin: 0 0 8px 0; color: #378ADD;">设计 — 1个Tab，时间线聚合</p>
+        <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.8;">
+          <p style="margin: 0 0 4px 0;">新增「<b>设备履历</b>」Tab，竖直时间线展示所有事件</p>
+          <p style="margin: 0 0 4px 0;"><b>7类事件按时间倒序排列</b>，每条带图标+颜色区分</p>
+          <p style="margin: 0 0 4px 0;">点击每条事件<b>跳转到对应Tab的详细记录</b></p>
+          <p style="margin: 0;"><b>零新表</b>：后端从现有表聚合查询，不建新表</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7类事件数据源 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #D85A30;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">7类事件 — 数据源与时间字段</h2>
+    </div>
+
+    <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 18px; overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+        <thead>
+          <tr style="background: var(--color-background-secondary);">
+            <th style="padding: 6px 10px; text-align: left; font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary);">#</th>
+            <th style="padding: 6px 10px; text-align: left; font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary);">事件类型</th>
+            <th style="padding: 6px 10px; text-align: left; font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary);">数据源</th>
+            <th style="padding: 6px 10px; text-align: left; font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary);">时间字段</th>
+            <th style="padding: 6px 10px; text-align: left; font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary);">描述</th>
+            <th style="padding: 6px 10px; text-align: left; font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary);">颜色</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">1</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">设备创建/投用</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>equipment</code></td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">created_at / use_date</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">设备登记入库 / 投用日期</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><span style="background:#1D9E75;color:white;padding:1px 8px;border-radius:10px;font-size:11px;">绿</span></td>
+          </tr>
+          <tr style="background: #FAFAFA;">
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">2</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">技术参数变更</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>equipment_param_history</code></td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">created_at</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">参数值被修改</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><span style="background:#7F77DD;color:white;padding:1px 8px;border-radius:10px;font-size:11px;">紫</span></td>
+          </tr>
+          <tr>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">3</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">技术文档</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>equipment_document_generic</code></td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">uploaded_at</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">上传/更新文档</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><span style="background:#378ADD;color:white;padding:1px 8px;border-radius:10px;font-size:11px;">蓝</span></td>
+          </tr>
+          <tr style="background: #FAFAFA;">
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">4</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">计划检修</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>overhaul_item</code></td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">plan_start_date / actualEndDate</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">参与检修计划的项目</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><span style="background:#EF9F27;color:white;padding:1px 8px;border-radius:10px;font-size:11px;">橙</span></td>
+          </tr>
+          <tr>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">5</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">抢修记录</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>emergency_repair</code></td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">repair_date / created_at</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">突发故障抢修</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><span style="background:#E24B4A;color:white;padding:1px 8px;border-radius:10px;font-size:11px;">红</span></td>
+          </tr>
+          <tr style="background: #FAFAFA;">
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">6</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">备件消耗</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>overhaul_spare_part</code></td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">created_at</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">检修中使用的备件</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><span style="background:#639922;color:white;padding:1px 8px;border-radius:10px;font-size:11px;">深绿</span></td>
+          </tr>
+          <tr>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">7</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">设备状态变更</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>equipment_param_history</code></td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">created_at</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">状态字段变更<br>（在用→停用→报废）</td>
+            <td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><span style="background:#D4537E;color:white;padding:1px 8px;border-radius:10px;font-size:11px;">粉</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- API设计 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #1D9E75;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">API 设计（1个端点）</h2>
+    </div>
+    <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 16px; margin-bottom: 12px;">
+      <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #378ADD; color: white;">GET</span>
+      <span style="font-size: 14px; font-weight: 500; margin-left: 10px;">/equipment/{id}/timeline</span>
+      <span style="font-size: 11px; color: var(--color-text-tertiary); margin-left: 8px;">?year=2026 &amp; type=all</span>
+    </div>
+    <div style="font-size: 12px; color: var(--color-text-secondary); background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px;">
+      <p style="margin: 0 0 8px 0; font-weight: 500;">响应结构：</p>
+<pre style="background: var(--color-background-secondary); padding: 10px 14px; border-radius: 6px; margin: 0; font-size: 11px; overflow-x: auto;">{
+  "code": 200,
+  "data": {
+    "equipmentId": 1,
+    "events": [
+      {
+        "eventType": "MAINTENANCE",
+        "eventTime": "2026-03-15 09:30:00",
+        "title": "2026年度大检修",
+        "description": "检修项目：更换轴承密封",
+        "relatedId": 101,
+        "relatedType": "overhaul_item",
+        "color": "#EF9F27"
+      },
+      {
+        "eventType": "PARAM_CHANGE",
+        "eventTime": "2025-12-20 14:00:00",
+        "title": "技术参数变更",
+        "description": "额定功率: 55kW → 75kW",
+        "relatedId": 205,
+        "relatedType": "param_history",
+        "color": "#7F77DD"
+      },
+      ...
+    ],
+    "stats": {
+      "totalMaintenance": 3,
+      "totalEmergencyRepair": 1,
+      "totalSpareParts": 12,
+      "lastMaintenanceDate": "2026-03-15"
+    }
+  }
+}</pre>
+    </div>
+  </div>
+
+  <!-- 时间线展示设计 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #D4537E;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">前端页面设计</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-info); border-radius: var(--border-radius-lg); padding: 16px;">
+        <p style="font-weight: 500; font-size: 14px; margin: 0 0 10px 0;">1. 设备详情页新增「设备履历」Tab</p>
+        <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.8;">
+          <p style="margin: 0 0 4px 0;">Tab 位置：现有 7 个 Tab 之后，新增第 8 个（或插入到第 1 位）</p>
+          <p style="margin: 0 0 4px 0;">Tab 名称：<b>设备履历</b></p>
+          <p style="margin: 0 0 4px 0;">左侧筛选栏：按年份筛选 + 按事件类型筛选</p>
+          <p style="margin: 0 0 4px 0;">顶部统计卡片：检修次数 / 抢修次数 / 备件消耗数 / 最近检修日期</p>
+          <p style="margin: 0;">右侧内容区：Ant Design Timeline 竖直时间线</p>
+        </div>
+      </div>
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px;">
+        <p style="font-weight: 500; font-size: 14px; margin: 0 0 10px 0;">2. 时间线条目交互</p>
+        <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.8;">
+          <p style="margin: 0 0 4px 0;">每条显示：<b>图标+颜色</b> | 时间 | 事件标题 | 简要描述</p>
+          <p style="margin: 0 0 4px 0;">点击检修事件 → <b>跳转到「计划检修」Tab</b> 并定位到对应记录</p>
+          <p style="margin: 0 0 4px 0;">点击抢修事件 → <b>跳转到「抢修记录」Tab</b></p>
+          <p style="margin: 0 0 4px 0;">点击参数变更 → <b>跳转到「参数变更」Tab</b></p>
+          <p style="margin: 0;">支持展开/收起，<b>默认展示最近 20 条</b></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 后端实现 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #7F77DD;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">后端实现方案</h2>
+    </div>
+    <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 18px;">
+      <p style="font-weight: 500; font-size: 13px; margin: 0 0 8px 0;">EquipmentService 新增 getTimeline(Long equipmentId) 方法：</p>
+      <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.8;">
+        <p style="margin: 0;"><b>1.</b> 查询 equipment.basic_info → 生成设备创建事件</p>
+        <p style="margin: 0;"><b>2.</b> 查询 equipment_param_history WHERE ownerType='equipment' AND ownerId={id} → 参数变更事件</p>
+        <p style="margin: 0;"><b>3.</b> 查询 equipment_document_generic WHERE ownerType='EQUIPMENT' AND ownerId={id} → 文档事件</p>
+        <p style="margin: 0;"><b>4.</b> 查询 overhaul_item WHERE equipmentId={id} → 检修事件</p>
+        <p style="margin: 0;"><b>5.</b> 查询 emergency_repair WHERE equipmentId={id} → 抢修事件</p>
+        <p style="margin: 0;"><b>6.</b> 查询 overhaul_spare_part WHERE equipmentId={id} → 备件消耗事件</p>
+        <p style="margin: 0;"><b>7.</b> 7类事件统一封装为 TimelineEventDTO → 按时间倒序 → 返回</p>
+      </div>
+      <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 10px 0 0 0;">核心逻辑约 80 行 Java，6 次数据库查询，无新表</p>
+    </div>
+  </div>
+
+  <!-- 实施计划 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #639922;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">实施步骤</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+      <div style="text-align: center; padding: 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
+        <p style="font-size: 20px; font-weight: 500; margin: 0 0 4px 0; color: #378ADD;">1</p>
+        <p style="font-size: 12px; font-weight: 500; margin: 0 0 2px 0;">后端</p>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 0;">DTO + Service方法<br>+ Controller端点</p>
+      </div>
+      <div style="text-align: center; padding: 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
+        <p style="font-size: 20px; font-weight: 500; margin: 0 0 4px 0; color: #D4537E;">2</p>
+        <p style="font-size: 12px; font-weight: 500; margin: 0 0 2px 0;">前端</p>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 0;">Timeline组件 +<br>统计卡片 + 筛选</p>
+      </div>
+      <div style="text-align: center; padding: 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
+        <p style="font-size: 20px; font-weight: 500; margin: 0 0 4px 0; color: #1D9E75;">3</p>
+        <p style="font-size: 12px; font-weight: 500; margin: 0 0 2px 0;">集成测试</p>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 0;">Tab跳转联动<br>年份/类型筛选</p>
+      </div>
+    </div>
+    <p style="font-size: 12px; color: var(--color-text-secondary); margin: 12px 0 0 0; text-align: center;">预计工作量：0.5-1天 | 无新表 | 1个API | 1个Tab | 纯数据聚合</p>
+  </div>
+
+  <div style="padding: 16px 0 8px 0; border-top: 0.5px solid var(--color-border-tertiary); font-size: 12px; color: var(--color-text-tertiary); text-align: center;">
+    F8 设备履历档案 | 0新表 + 1API + 1Tab | 7类事件聚合为统一时间线
+  </div>
+</div>

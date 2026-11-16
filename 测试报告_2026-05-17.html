@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>设备管理系统功能测试报告 - 2026-05-17</title>
+<style>
+  body { font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; background:#f5f6fa; padding:24px; color:#333; }
+  .container { max-width:960px; margin:0 auto; background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.08); padding:28px 32px; }
+  h1 { font-size:22px; margin-bottom:6px; }
+  .subtitle { color:#888; font-size:13px; margin-bottom:20px; }
+  .status-bar { display:flex; gap:12px; margin-bottom:20px; }
+  .badge { padding:4px 10px; border-radius:4px; font-size:12px; font-weight:600; }
+  .badge.ok { background:#e6f7e6; color:#237804; }
+  .badge.warn { background:#fff7e6; color:#ad6800; }
+  .badge.fail { background:#fff1f0; color:#cf1322; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:12px; }
+  th { background:#f0f2f5; text-align:left; padding:10px 12px; font-weight:600; border-bottom:1px solid #e8e8e8; }
+  td { padding:10px 12px; border-bottom:1px solid #f0f0f0; vertical-align:top; }
+  tr:hover td { background:#fafafa; }
+  .pass { color:#389e0d; font-weight:600; }
+  .fail { color:#cf1322; font-weight:600; }
+  .warn { color:#ad6800; font-weight:600; }
+  .section { margin-top:24px; }
+  .section h2 { font-size:16px; border-left:4px solid #1890ff; padding-left:10px; margin-bottom:12px; }
+  code { background:#f6f8fa; padding:2px 6px; border-radius:3px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }
+  .fix-box { background:#f6ffed; border:1px solid #b7eb8f; border-radius:6px; padding:14px 16px; margin-top:12px; }
+  .fix-box h4 { margin:0 0 8px; font-size:14px; color:#237804; }
+  .fix-box ul { margin:0; padding-left:18px; }
+  .fix-box li { margin-bottom:4px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>设备管理系统功能测试报告</h1>
+  <div class="subtitle">测试时间：2026-05-17 23:00 | 测试人：CodeBuddy</div>
+  <div class="status-bar">
+    <span class="badge ok">后端 8080 运行中</span>
+    <span class="badge ok">前端 3001 运行中</span>
+    <span class="badge ok">API 测试 12/12 通过</span>
+    <span class="badge warn">发现 2 处 Bug 已修复</span>
+  </div>
+
+  <div class="section">
+    <h2>API 接口测试结果</h2>
+    <table>
+      <thead>
+        <tr><th style="width:40%">接口</th><th style="width:25%">预期</th><th style="width:15%">结果</th><th style="width:20%">备注</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>GET /api/dashboard/stats</code></td><td>返回设备统计信息</td><td class="pass">通过</td><td>totalEquipment: 2522</td></tr>
+        <tr><td><code>GET /api/param-templates/page</code></td><td>返回参数模板分页列表</td><td class="pass">通过</td><td>修复后正常，当前空数据</td></tr>
+        <tr><td><code>GET /api/equipment/param-templates/电机</code></td><td>按类别返回模板</td><td class="pass">通过</td><td>修复后正常，当前空数据</td></tr>
+        <tr><td><code>GET /api/field-options/fields/equipment.category/tree</code></td><td>返回设备类别选项</td><td class="pass">通过</td><td>12 条记录</td></tr>
+        <tr><td><code>GET /api/field-options/fields/equipment.param_group/tree</code></td><td>返回参数分组选项</td><td class="pass">通过</td><td>7 条记录</td></tr>
+        <tr><td><code>GET /api/field-options/fields/equipment.process_location/tree</code></td><td>返回工艺位置树</td><td class="pass">通过</td><td>多级树形，含子节点</td></tr>
+        <tr><td><code>GET /api/field-options/fields/equipment.status/tree</code></td><td>返回设备状态选项</td><td class="pass">通过</td><td>5 条记录</td></tr>
+        <tr><td><code>GET /api/equipment/page</code></td><td>返回设备分页列表</td><td class="pass">通过</td><td>total: 2504</td></tr>
+        <tr><td><code>GET /api/equipment/10012</code></td><td>返回设备详情含参数</td><td class="pass">通过</td><td>含 params 数组</td></tr>
+        <tr><td><code>GET /api/equipment/10012/children</code></td><td>返回子设备列表</td><td class="pass">通过</td><td>含 addSource / isVulnerable</td></tr>
+        <tr><td><code>GET /api/equipment/tree?workshopId=2</code></td><td>返回设备树</td><td class="pass">通过</td><td>含 hasChildren</td></tr>
+        <tr><td><code>GET /api/equipment/10012/available-children</code></td><td>返回可添加子设备</td><td class="pass">通过</td><td>-</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>修复记录</h2>
+    <div class="fix-box">
+      <h4>Bug #1：参数模板分页接口 500 错误</h4>
+      <ul>
+        <li><strong>现象</strong>：<code>GET /api/param-templates/page</code> 返回 <code>No static resource param-templates/page</code></li>
+        <li><strong>根因</strong>：Controller 使用 <code>@RequestMapping("/api/param-templates")</code>，与 <code>application.yml</code> 中的 <code>context-path: /api</code> 叠加，导致实际路径为 <code>/api/api/param-templates</code></li>
+        <li><strong>修复</strong>：改为 <code>@RequestMapping("/param-templates")</code></li>
+        <li><strong>文件</strong>：<code>backend/src/main/java/com/device/controller/EquipmentParamTemplateController.java</code></li>
+      </ul>
+    </div>
+    <div class="fix-box" style="margin-top:10px;">
+      <h4>Bug #2：参数模板按类别查询 SQL 错误</h4>
+      <ul>
+        <li><strong>现象</strong>：<code>GET /api/equipment/param-templates/电机</code> 返回 <code>Unknown column 'enabled' in 'field list'</code></li>
+        <li><strong>根因</strong>：实体类字段名为 <code>enabled</code>，数据库列名为 <code>is_enabled</code>，MyBatis Plus 自动生成 SQL 未映射</li>
+        <li><strong>修复</strong>：添加 <code>@TableField("is_enabled")</code> 注解</li>
+        <li><strong>文件</strong>：<code>backend/src/main/java/com/device/entity/EquipmentParamTemplate.java</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>待确认/待优化</h2>
+    <table>
+      <thead>
+        <tr><th style="width:8%">#</th><th style="width:35%">事项</th><th style="width:57%">说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>参数模板数据为空</td><td><code>equipment_param_template</code> 表已创建但无数据，需在「系统管理 > 参数模板」页面录入模板</td></tr>
+        <tr><td>2</td><td>参数历史表预留</td><td><code>equipment_param_history</code> 表已创建（方案C预留），暂未实现变更记录功能</td></tr>
+        <tr><td>3</td><td>前端运行端口漂移</td><td>Vite 默认 3000 被占用，自动漂移到了 3001，不影响使用</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>访问地址</h2>
+    <table>
+      <tbody>
+        <tr><td style="width:20%"><strong>前端页面</strong></td><td><a href="http://localhost:3001" target="_blank">http://localhost:3001</a></td></tr>
+        <tr><td><strong>后端 API</strong></td><td><a href="http://localhost:8080/api/dashboard/stats" target="_blank">http://localhost:8080/api</a></td></tr>
+        <tr><td><strong>设备清单</strong></td><td><a href="http://localhost:3001/equipment" target="_blank">http://localhost:3001/equipment</a></td></tr>
+        <tr><td><strong>设备详情</strong></td><td><a href="http://localhost:3001/equipment/10012" target="_blank">http://localhost:3001/equipment/10012</a></td></tr>
+        <tr><td><strong>参数模板管理</strong></td><td><a href="http://localhost:3001/system/param-templates" target="_blank">http://localhost:3001/system/param-templates</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

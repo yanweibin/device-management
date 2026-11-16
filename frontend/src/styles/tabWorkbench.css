@@ -1,0 +1,105 @@
+/* ========== 标签页分组 — 组行（Pill 胶囊风格） ========== */
+
+/* 组行容器：横向排列分组 pill 按钮，"新建标签"在右侧 */
+.group-tab-bar {
+  display: flex;
+  align-items: center;
+  padding: 6px 16px;
+  gap: 8px;
+  background-color: #fff;
+  border-bottom: 1px solid #f0f0f0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 隐藏组行滚动条（WebKit），保持视觉整洁 */
+.group-tab-bar::-webkit-scrollbar {
+  height: 0;
+}
+
+.group-tab-bar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+/* 组行右侧扩展区（"新建标签"按钮占位），自动推到最右侧 */
+.group-tab-bar-extra {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* ========== 标签页分组 — 工作台容器变体 ========== */
+
+/* 有分组时的容器 */
+.tab-workbench--grouped {
+  /* 组行紧贴 Tabs，无额外间距 */
+}
+
+/* 单标签简化模式：隐藏组行 */
+.tab-workbench--simplified .group-tab-bar {
+  display: none;
+}
+
+/* ========== 独立标签与分组标签之间的分隔线 ========== */
+.tab-workbench-divider {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background-color: #d9d9d9;
+  cursor: default;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ========== 标签项通用样式 ========== */
+.tab-workbench-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tab-title {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-close-icon {
+  font-size: 10px;
+  color: #999;
+  transition: color 0.2s;
+}
+
+.tab-close-icon:hover {
+  color: #333;
+}
+
+/* ========== 标签内容区 ========== */
+.tab-pane-content {
+  height: 100%;
+  overflow: auto;
+}
+
+/* ========== 空状态 ========== */
+.tab-workbench-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+}
+
+/* ========== 小屏适配 ========== */
+@media (max-width: 768px) {
+  .group-tab-bar {
+    padding: 4px 8px;
+    gap: 6px;
+  }
+}

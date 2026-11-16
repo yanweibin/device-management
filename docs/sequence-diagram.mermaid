@@ -1,0 +1,64 @@
+sequenceDiagram
+    actor User
+    participant Layout as Layout.jsx
+    participant Router as React Router
+    participant Hook as useTabWorkbench
+    participant TW as TabWorkbench.jsx
+    participant GB as GroupTabBar.jsx
+    participant TC as TabContent.jsx
+    participant SS as sessionStorage
+
+    Note over User,SS: === 场景1: 点击菜单打开标签（含自动分组展开） ===
+
+    User->>Layout: 点击侧边栏「设备清单」
+    Layout->>Router: navigate('/equipment')
+    Router->>Hook: location.pathname → '/equipment'
+    Hook->>Hook: findRoute('/equipment') → { group: 'equipment-group', ... }
+    Hook->>Hook: tabs 追加新 tab
+    Hook->>Hook: deriveGroups(tabs) → groups
+    Hook->>Hook: expandedGroupKey 为空 → auto-expand 'equipment-group'
+    Hook->>Hook: computeVisibleTabs() → independent + equipment-group tabs
+    Hook->>SS: persistTabs(tabs, activeKey, expandedGroupKey)
+    Hook-->>TW: { groups, expandedGroupKey, visibleTabs }
+    TW->>GB: render groups
+    GB-->>TW: 组行渲染完成
+    TW->>TC: TabContent per visible tab
+    TC-->>User: 设备清单页面
+
+    Note over User,SS: === 场景2: 手风琴切换分组 ===
+
+    User->>GB: 点击「维护管理」组
+    GB->>TW: onToggle('maintenance-group')
+    TW->>Hook: toggleGroup('maintenance-group')
+    Hook->>Hook: expandedGroupKey ≠ 'maintenance-group'
+    Hook->>Hook: setExpandedGroupKey('maintenance-group')
+    Hook->>Hook: computeVisibleTabs() → independent + maintenance tabs
+    Hook->>SS: persistTabs(...)
+    Hook-->>TW: visibleTabs 更新
+    TW-->>User: 标签行切换为维护管理组
+
+    Note over User,SS: === 场景3: 右键关闭全组 ===
+
+    User->>TW: 右键标签 → 「关闭全组」
+    TW->>Hook: closeGroupTabs('maintenance-group')
+    Hook->>Hook: tabs 过滤掉 group='maintenance-group' 的所有 tab
+    Hook->>Hook: expandedGroupKey === 'maintenance-group'
+    Hook->>Hook: 找最近有标签的组 → 'equipment-group'
+    Hook->>Hook: setExpandedGroupKey('equipment-group')
+    Hook->>Hook: computeVisibleTabs() → independent + equipment tabs
+    Hook->>Hook: navigate(新 activeKey 的 path)
+    Hook->>SS: persistTabs(...)
+    Hook-->>TW: 状态更新
+    TW-->>User: 维护管理组关闭，切换到设备台账组
+
+    Note over User,SS: === 场景4: 页面刷新恢复 ===
+
+    User->>Browser: 刷新页面
+    Browser->>Hook: useState 初始化
+    Hook->>SS: sessionStorage.getItem('tab_workbench_state')
+    SS-->>Hook: { tabs, activeKey, expandedGroupKey }
+    Hook->>Hook: restoreTabs(): 遍历 tabs, findRoute 重新绑定 component
+    Hook->>Hook: deriveGroups(restoredTabs)
+    Hook->>Hook: 恢复 expandedGroupKey
+    Hook-->>TW: 完整状态恢复
+    TW-->>User: 刷新前状态完整还原

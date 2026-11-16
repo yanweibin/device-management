@@ -1,0 +1,101 @@
+- generic [ref=e5]:
+  - complementary [ref=e6]:
+    - generic [ref=e7]:
+      - generic [ref=e8]: 设备管理系统
+      - menu [ref=e9]:
+        - menuitem "dashboard 系统概览" [ref=e10] [cursor=pointer]:
+          - img "dashboard" [ref=e11]:
+            - img [ref=e12]
+          - generic [ref=e14]: 系统概览
+        - menuitem "apartment 设备台账" [expanded] [ref=e15] [cursor=pointer]:
+          - img "apartment" [ref=e16]:
+            - img [ref=e17]
+          - generic [ref=e19]: 设备台账
+        - menu [ref=e20]:
+          - menuitem "unordered-list 设备清单" [ref=e21] [cursor=pointer]:
+            - img "unordered-list" [ref=e22]:
+              - img [ref=e23]
+            - generic [ref=e25]: 设备清单
+          - menuitem "cluster 设备树浏览" [ref=e26] [cursor=pointer]:
+            - img "cluster" [ref=e27]:
+              - img [ref=e28]
+            - generic [ref=e30]: 设备树浏览
+          - menuitem "appstore 通用设备库" [ref=e31] [cursor=pointer]:
+            - img "appstore" [ref=e32]:
+              - img [ref=e33]
+            - generic [ref=e35]: 通用设备库
+        - menuitem "tool 维护管理" [expanded] [ref=e36] [cursor=pointer]:
+          - img "tool" [ref=e37]:
+            - img [ref=e38]
+          - generic [ref=e40]: 维护管理
+        - menu [ref=e41]:
+          - menuitem "safety 检修管理" [ref=e42] [cursor=pointer]:
+            - img "safety" [ref=e43]:
+              - img [ref=e44]
+            - generic [ref=e47]: 检修管理
+          - menuitem "check-circle 验收单管理" [ref=e48] [cursor=pointer]:
+            - img "check-circle" [ref=e49]:
+              - img [ref=e50]
+            - generic [ref=e53]: 验收单管理
+          - menuitem "thunderbolt 抢修记录" [ref=e54] [cursor=pointer]:
+            - img "thunderbolt" [ref=e55]:
+              - img [ref=e56]
+            - generic [ref=e58]: 抢修记录
+          - menuitem "car 吊车使用记录" [ref=e59] [cursor=pointer]:
+            - img "car" [ref=e60]:
+              - img [ref=e61]
+            - generic [ref=e63]: 吊车使用记录
+        - menuitem "team 合作单位" [ref=e64] [cursor=pointer]:
+          - img "team" [ref=e65]:
+            - img [ref=e66]
+          - generic [ref=e68]: 合作单位
+        - menuitem "file-text 合同管理" [ref=e69] [cursor=pointer]:
+          - img "file-text" [ref=e70]:
+            - img [ref=e71]
+          - generic [ref=e73]: 合同管理
+        - menuitem "setting 系统管理" [ref=e74] [cursor=pointer]:
+          - img "setting" [ref=e75]:
+            - img [ref=e76]
+          - generic [ref=e78]: 系统管理
+    - img "left" [ref=e80] [cursor=pointer]:
+      - img [ref=e81]
+  - generic [ref=e83]:
+    - banner [ref=e84]: 设备管理系统
+    - main [ref=e85]:
+      - generic [ref=e94]:
+        - tablist [ref=e95]:
+          - tab "系统概览" [selected] [ref=e99] [cursor=pointer]:
+            - generic [ref=e101]: 系统概览
+          - button "plus 新建标签" [ref=e103] [cursor=pointer]:
+            - img "plus" [ref=e105]:
+              - img [ref=e106]
+            - generic [ref=e109]: 新建标签
+        - tabpanel "系统概览" [ref=e112]:
+          - generic [ref=e114]:
+            - heading "系统概览" [level=4] [ref=e115]
+            - generic [ref=e117]:
+              - generic [ref=e118]:
+                - generic [ref=e122]:
+                  - generic [ref=e123]:
+                    - generic [ref=e124]: 设备总数
+                    - generic [ref=e125]: "2577"
+                  - img "apartment" [ref=e126]:
+                    - img [ref=e127]
+                - generic [ref=e132]:
+                  - generic [ref=e133]:
+                    - generic [ref=e134]: 在用设备
+                    - generic [ref=e135]: "2575"
+                  - img "check-circle" [ref=e136]:
+                    - img [ref=e137]
+              - generic [ref=e142]:
+                - generic [ref=e145]: 快速导航
+                - generic [ref=e147]:
+                  - generic [ref=e150] [cursor=pointer]:
+                    - generic [ref=e151]: 📋 设备清单
+                    - generic [ref=e152]: 查看和管理所有设备
+                  - generic [ref=e155] [cursor=pointer]:
+                    - generic [ref=e156]: 🏢 合作单位
+                    - generic [ref=e157]: 管理施工协作单位
+                  - generic [ref=e160] [cursor=pointer]:
+                    - generic [ref=e161]: 📄 合同管理
+                    - generic [ref=e162]: 查看检修合同信息

@@ -1,0 +1,95 @@
+#!/bin/sh
+# ----------------------------------------------------------------------------
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#    https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# ----------------------------------------------------------------------------
+# Apache Maven Wrapper startup script, version 3.3.2
+
+MAVEN_VERSION="3.9.6"
+
+PRG="$0"
+while [ -h "$PRG" ]; do
+  ls=`ls -ld "$PRG"`
+  link=`expr "$ls" : '.*-> \(.*\)$'`
+  if expr "$link" : '/.*' > /dev/null; then
+    PRG="$link"
+  else
+    PRG="`dirname "$PRG"`/$link"
+  fi
+done
+scriptdir=`dirname "$PRG"` && scriptdir=`cd "$scriptdir" && pwd`
+
+# Try local wrapper Maven first, then system Maven
+LOCAL_MAVEN="$scriptdir/.mvn/wrapper/apache-maven-$MAVEN_VERSION"
+SYSTEM_MAVEN="/c/dev/maven/apache-maven-$MAVEN_VERSION"
+
+if [ -d "$LOCAL_MAVEN" ]; then
+  MAVEN_HOME="$LOCAL_MAVEN"
+elif [ -d "$SYSTEM_MAVEN" ]; then
+  MAVEN_HOME="$SYSTEM_MAVEN"
+else
+  # Try to find mvn in PATH and resolve its MAVEN_HOME
+  SYSTEM_MVN=`command -v mvn 2>/dev/null`
+  if [ -n "$SYSTEM_MVN" ]; then
+    MAVEN_HOME=`dirname "$SYSTEM_MVN"`/..
+    MAVEN_HOME=`cd "$MAVEN_HOME" && pwd`
+  fi
+fi
+
+if [ -z "$MAVEN_HOME" ] || [ ! -d "$MAVEN_HOME" ]; then
+  echo "ERROR: Maven not found. Place it at $LOCAL_MAVEN or install via package manager."
+  exit 1
+fi
+
+# Detect Windows shell environments
+cygwin=false;
+mingw=false;
+case "`uname`" in
+  CYGWIN*) cygwin=true;;
+  MINGW*|MSYS*) mingw=true;;
+esac
+
+# On Windows (Git Bash / MinGW / MSYS / Cygwin), delegate to mvn.cmd to avoid
+# Unix-path expansion issues when Java tries to load plexus-classworlds jar.
+if $mingw || $cygwin; then
+  # Convert Unix path to Windows path for cmd.exe
+  MAVEN_HOME_WIN=`cd "$MAVEN_HOME" && pwd -W`
+  exec cmd.exe /c "$MAVEN_HOME_WIN/bin/mvn.cmd" "$@"
+fi
+
+# Find java
+if [ -z "$JAVA_HOME" ] ; then
+  JAVACMD="java"
+else
+  JAVACMD="$JAVA_HOME/bin/java"
+fi
+
+if [ ! -x "$JAVACMD" ] ; then
+  echo "ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH."
+  exit 1
+fi
+
+MVN_CMD="$MAVEN_HOME/bin/mvn"
+
+exec "$JAVACMD" \
+  $MAVEN_OPTS \
+  -classpath "$MAVEN_HOME/boot/plexus-classworlds-*" \
+  "-Dclassworlds.conf=$MAVEN_HOME/bin/m2.conf" \
+  "-Dmaven.home=$MAVEN_HOME" \
+  "-Dlibrary.jansi.path=$MAVEN_HOME/lib/jansi-native" \
+  "-Dmaven.multiModuleProjectDirectory=$scriptdir" \
+  org.codehaus.plexus.classworlds.launcher.Launcher "$@"

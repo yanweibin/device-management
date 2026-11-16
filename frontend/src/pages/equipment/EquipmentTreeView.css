@@ -1,0 +1,94 @@
+/* 设备树精致卡片风样式 - 亮色主题适配 */
+
+/* 树节点容器 - 卡片化基础样式 */
+.equipment-tree-card .ant-tree-treenode {
+  padding: 0;
+  transition: all 0.2s ease;
+}
+
+/* 节点内容包装器 - 卡片样式 + 固定高度兼容虚拟滚动 */
+.equipment-tree-card .ant-tree-node-content-wrapper {
+  border-radius: 6px;
+  padding: 2px 8px;
+  margin: 1px 4px;
+  transition: all 0.2s ease;
+  position: relative;
+  height: 40px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+/* Hover 状态 - 浅色背景 + 轻微浮起 */
+.equipment-tree-card .ant-tree-node-content-wrapper:hover {
+  background-color: #f5f5f5;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* 选中状态 - 主题色背景 + 左侧竖条 */
+.equipment-tree-card .ant-tree-node-content-wrapper.ant-tree-node-selected {
+  background-color: #e6f4ff !important;
+  font-weight: 500;
+}
+
+/* 选中态左侧竖条 - 使用伪元素实现 */
+.equipment-tree-card .ant-tree-node-content-wrapper.ant-tree-node-selected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 60%;
+  background-color: #1677ff;
+  border-radius: 0 2px 2px 0;
+}
+
+/* 确保文字在选中时加粗 */
+.equipment-tree-card .ant-tree-node-content-wrapper.ant-tree-node-selected .ant-tree-title {
+  font-weight: 500;
+}
+
+/* 节点间垂直间距 */
+.equipment-tree-card .ant-tree-treenode + .ant-tree-treenode {
+  margin-top: 0;
+}
+
+/* 展开/折叠图标区域（已隐藏，仅保留占位宽度） */
+.equipment-tree-card .ant-tree-switcher {
+  width: 20px;
+}
+
+/* 树节点连接线优化 - 两个类在同一个 ul 元素上，无空格 */
+.equipment-tree-card.ant-tree-show-line .ant-tree-indent-unit::before {
+  border-color: #e8e8e8;
+}
+
+/* 父节点与子节点之间的缩进（antd 默认 24px，压缩到 10px） */
+.equipment-tree-card .ant-tree-indent-unit {
+  width: 10px;
+}
+
+/* 标题内容区域 - 允许两行布局 */
+.equipment-tree-card .ant-tree-title {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+
+/* 确保hover和选中状态的过渡动画平滑 */
+.equipment-tree-card .ant-tree-node-content-wrapper,
+.equipment-tree-card .ant-tree-node-content-wrapper::before {
+  transition: all 0.2s ease;
+}
+
+/* 虚拟滚动容器优化 */
+.equipment-tree-card .ant-tree-list-holder {
+  padding: 2px 0;
+}
+
+/* 右键菜单触发区域保持完整宽度 */
+.equipment-tree-card .ant-tree-node-content-wrapper .ant-dropdown-trigger {
+  display: block;
+  width: 100%;
+}

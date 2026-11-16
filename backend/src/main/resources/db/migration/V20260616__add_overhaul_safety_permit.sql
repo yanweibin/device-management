@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS overhaul_safety_permit (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    plan_id BIGINT NOT NULL COMMENT '关联检修计划',
+    item_id BIGINT NOT NULL COMMENT '关联检修项目',
+    permit_no VARCHAR(12) NOT NULL COMMENT '编号(YYYYMMDD+2位序号)',
+    file_no VARCHAR(100) COMMENT '文件号',
+    project_name VARCHAR(200) COMMENT '项目名称',
+    work_time VARCHAR(100) COMMENT '作业时间',
+    work_content TEXT COMMENT '作业内容',
+    work_unit VARCHAR(200) COMMENT '作业单位',
+    workers_count INT DEFAULT 0 COMMENT '作业人数',
+    risks TEXT COMMENT '风险(JSON数组)',
+    measures TEXT COMMENT '安全措施(JSON数组)',
+    site_leader VARCHAR(100) COMMENT '现场负责人',
+    safety_leader VARCHAR(100) COMMENT '安全负责人',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_plan (plan_id),
+    INDEX idx_item (item_id),
+    INDEX idx_no (permit_no)
+);

@@ -1,0 +1,210 @@
+<h2 class="sr-only">备件目录功能设计方案 - 简化版</h2>
+
+<div style="max-width: 900px; margin: 0 auto; font-family: var(--font-sans); padding: 0 24px;">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 0.5px solid var(--color-border-tertiary);">
+    <div>
+      <h1 style="font-size: 20px; font-weight: 500; margin: 0 0 4px 0;">备件目录 — 功能设计方案</h1>
+      <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0;">定位：备件参考目录，检修/抢修时快速选择，不管理库存</p>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <span style="background: var(--color-background-info); color: var(--color-text-info); font-size: 12px; padding: 2px 8px; border-radius: 12px;">1张新表</span>
+      <span style="background: var(--color-background-success); color: var(--color-text-success); font-size: 12px; padding: 2px 8px; border-radius: 12px;">6个API</span>
+      <span style="background: var(--color-background-warning); color: var(--color-text-warning); font-size: 12px; padding: 2px 8px; border-radius: 12px;">1个页面</span>
+    </div>
+  </div>
+
+  <!-- 现状 vs 设计 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #378ADD;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">现状 → 设计</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-lg); padding: 16px;">
+        <p style="font-weight: 500; font-size: 14px; margin: 0 0 8px 0; color: #BA7517;">现状</p>
+        <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.8;">
+          <p style="margin: 0 0 4px 0;">检修时加备件：<b>手动输入名称/规格/型号</b></p>
+          <p style="margin: 0 0 4px 0;">每次都要重新录入，相同备件重复输入</p>
+          <p style="margin: 0 0 4px 0;">名称不统一（"轴承6205" vs "6205轴承"）</p>
+          <p style="margin: 0;">不知道某台设备历史用过哪些备件</p>
+        </div>
+      </div>
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-info); border-radius: var(--border-radius-lg); padding: 16px;">
+        <p style="font-weight: 500; font-size: 14px; margin: 0 0 8px 0; color: #378ADD;">设计</p>
+        <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.8;">
+          <p style="margin: 0 0 4px 0;">建一个<b>备件目录</b>：名称、规格、型号、图号、材质统一管理</p>
+          <p style="margin: 0 0 4px 0;">检修选备件时：<b>搜索 → 选中 → 自动填充</b>，不用每次手打</p>
+          <p style="margin: 0 0 4px 0;">备件名称统一，统计才知道哪些备件用量大</p>
+          <p style="margin: 0;">库存由单独的仓库系统管理，我们只负责<b>"需要什么"</b></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 数据表 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #7F77DD;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">数据库：spare_part（备件目录）</h2>
+    </div>
+    <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 18px;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+        <thead>
+          <tr style="background: var(--color-background-secondary);">
+            <th style="padding: 6px 10px; text-align: left; font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary);">字段</th>
+            <th style="padding: 6px 10px; text-align: left; font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary);">类型</th>
+            <th style="padding: 6px 10px; text-align: left; font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary);">说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>id</code></td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">BIGINT</td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">主键</td></tr>
+          <tr style="background: #FAFAFA;"><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>code</code></td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">VARCHAR(50)</td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><b>备件编码</b> 自动生成 SP-年月日-序号</td></tr>
+          <tr><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>name</code></td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">VARCHAR(200)</td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><b>备件名称</b></td></tr>
+          <tr style="background: #FAFAFA;"><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>category</code></td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">VARCHAR(50)</td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">分类（字段库 spare_part.category）</td></tr>
+          <tr><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>spec</code></td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">VARCHAR(200)</td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">规格型号</td></tr>
+          <tr style="background: #FAFAFA;"><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>model</code></td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">VARCHAR(100)</td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">型号</td></tr>
+          <tr><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>unit</code></td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">VARCHAR(20)</td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">单位</td></tr>
+          <tr style="background: #FAFAFA;"><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>drawing_no</code></td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">VARCHAR(50)</td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">图号</td></tr>
+          <tr><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>material</code></td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">VARCHAR(50)</td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">材质</td></tr>
+          <tr style="background: #FAFAFA;"><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);"><code>applicable_equipment</code></td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">VARCHAR(200)</td><td style="padding: 5px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);">适用设备类型（方便筛选）</td></tr>
+          <tr><td style="padding: 5px 10px;"><code>remark</code></td><td style="padding: 5px 10px;">VARCHAR(500)</td><td style="padding: 5px 10px;">备注</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 8px 0 0 0;">索引：UNIQUE(code), KEY(category), KEY(name) | 逻辑删除 (deleted)</p>
+    </div>
+  </div>
+
+  <!-- 与现有表的关系 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #D85A30;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">与现有模块集成</h2>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px;">
+        <p style="font-weight: 500; font-size: 14px; margin: 0 0 10px 0;">检修备件选配（overhaul_spare_part）</p>
+        <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.8;">
+          <p style="margin: 0 0 4px 0;"><b>新增 spare_part_id 字段</b>（可空，关联备件目录）</p>
+          <p style="margin: 0 0 4px 0;">检修添加备件时：搜索目录 → 选中 → name/spec/model 自动填入</p>
+          <p style="margin: 0 0 4px 0;">也保留手动输入能力（目录里没有的新备件可以手打）</p>
+          <p style="margin: 0;">统计维度：某次检修用了哪些标准备件</p>
+        </div>
+      </div>
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px;">
+        <p style="font-weight: 500; font-size: 14px; margin: 0 0 10px 0;">抢修备件（emergency_repair_part）</p>
+        <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.8;">
+          <p style="margin: 0 0 4px 0;"><b>同样新增 spare_part_id 字段</b></p>
+          <p style="margin: 0 0 4px 0;">抢修时也能从目录快速选择备件</p>
+          <p style="margin: 0;">两个模块共用同一套备件目录</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- API -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #1D9E75;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">API 设计（6个端点）</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+        <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #378ADD; color: white;">GET</span>
+        <span style="font-size: 13px; font-weight: 500; margin-left: 8px;">/spare-parts</span>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 4px 0 0 0;">分页列表 + 搜索（keyword/category）</p>
+      </div>
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+        <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #378ADD; color: white;">GET</span>
+        <span style="font-size: 13px; font-weight: 500; margin-left: 8px;">/spare-parts/search</span>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 4px 0 0 0;"><b>下拉搜索</b>（keyword, limit=20），检修选备件时调用</p>
+      </div>
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+        <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #378ADD; color: white;">GET</span>
+        <span style="font-size: 13px; font-weight: 500; margin-left: 8px;">/spare-parts/{id}</span>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 4px 0 0 0;">详情</p>
+      </div>
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+        <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #1D9E75; color: white;">POST</span>
+        <span style="font-size: 13px; font-weight: 500; margin-left: 8px;">/spare-parts</span>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 4px 0 0 0;">新增备件（自动编码）</p>
+      </div>
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+        <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #EF9F27; color: white;">PUT</span>
+        <span style="font-size: 13px; font-weight: 500; margin-left: 8px;">/spare-parts/{id}</span>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 4px 0 0 0;">编辑</p>
+      </div>
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+        <span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #E24B4A; color: white;">DELETE</span>
+        <span style="font-size: 13px; font-weight: 500; margin-left: 8px;">/spare-parts/{id}</span>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 4px 0 0 0;">逻辑删除（逻辑删除）</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 前端页面 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #D4537E;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">前端设计</h2>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-info); border-radius: var(--border-radius-lg); padding: 16px;">
+        <p style="font-weight: 500; font-size: 14px; margin: 0 0 8px 0;">1. 备件目录维护页面</p>
+        <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.8;">
+          <p style="margin: 0 0 4px 0;">路由：<code>/spare-parts</code>，导航：<b>维护管理 > 备件目录</b></p>
+          <p style="margin: 0 0 4px 0;">表格列：编码 | 名称 | 分类 | 规格型号 | 适用设备 | 单位</p>
+          <p style="margin: 0 0 4px 0;">操作：新增 / 编辑 / 删除 / 搜索</p>
+          <p style="margin: 0;">与现有模块风格一致，复用 Ant Design Table + Modal</p>
+        </div>
+      </div>
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px;">
+        <p style="font-weight: 500; font-size: 14px; margin: 0 0 8px 0;">2. 检修/抢修中的备件选择器</p>
+        <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.8;">
+          <p style="margin: 0 0 4px 0;">在检修添加备件时，<b>名称输入框改为 Select</b>（支持搜索）</p>
+          <p style="margin: 0 0 4px 0;">输入关键词 → 实时搜索备件目录 → 选中后自动填入规格型号</p>
+          <p style="margin: 0 0 4px 0;">也保留手动输入模式（目录不在的新备件可以手打）</p>
+          <p style="margin: 0;"><b>只改前端交互</b>，后端 overhaul_spare_part 表加 spare_part_id 字段</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 改动范围 -->
+  <div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #639922;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">实施范围</h2>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+      <div style="text-align: center; padding: 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
+        <p style="font-size: 20px; font-weight: 500; margin: 0 0 4px 0; color: #378ADD;">1</p>
+        <p style="font-size: 12px; font-weight: 500; margin: 0 0 2px 0;">Flyway迁移</p>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 0;">spare_part 表<br>字段库初始化</p>
+      </div>
+      <div style="text-align: center; padding: 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
+        <p style="font-size: 20px; font-weight: 500; margin: 0 0 4px 0; color: #7F77DD;">2</p>
+        <p style="font-size: 12px; font-weight: 500; margin: 0 0 2px 0;">后端</p>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 0;">Entity/Mapper<br>Service/Controller</p>
+      </div>
+      <div style="text-align: center; padding: 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
+        <p style="font-size: 20px; font-weight: 500; margin: 0 0 4px 0; color: #D4537E;">3</p>
+        <p style="font-size: 12px; font-weight: 500; margin: 0 0 2px 0;">前端目录页</p>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 0;">备件目录维护<br>菜单入口</p>
+      </div>
+      <div style="text-align: center; padding: 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
+        <p style="font-size: 20px; font-weight: 500; margin: 0 0 4px 0; color: #D85A30;">4</p>
+        <p style="font-size: 12px; font-weight: 500; margin: 0 0 2px 0;">检修集成</p>
+        <p style="font-size: 11px; color: var(--color-text-secondary); margin: 0;">备件选择器<br>spare_part_id关联</p>
+      </div>
+    </div>
+    <p style="font-size: 12px; color: var(--color-text-secondary); margin: 12px 0 0 0; text-align: center;">预计工作量：1-1.5天（DB 1h + 后端 2h + 前端 3h + 集成 2h）</p>
+  </div>
+
+  <div style="padding: 16px 0 8px 0; border-top: 0.5px solid var(--color-border-tertiary); font-size: 12px; color: var(--color-text-tertiary); text-align: center;">
+    备件目录 | 1表 + 6API + 1页面 | 不管理库存，只作为快速选配引用
+  </div>
+</div>

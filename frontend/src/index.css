@@ -1,0 +1,247 @@
+@import './styles/tabWorkbench.css';
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: #f0f2f5;
+}
+
+.page-container {
+  padding: 24px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: #1a1a1a;
+}
+
+.search-bar {
+  margin-bottom: 16px;
+  background: #fff;
+  padding: 16px;
+  border-radius: 8px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.table-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.stat-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stat-label {
+  color: #666;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.level-tag-1 { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
+.level-tag-2 { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
+.level-tag-3 { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
+
+/* ========== Tab 工作台 ========== */
+.tab-workbench {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.tab-workbench .ant-tabs {
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-workbench .ant-tabs-nav {
+  flex-shrink: 0;
+  padding: 8px 8px 0;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+/* Tab 标签栏支持横向滚动，避免标签过多时换行 */
+.tab-workbench .ant-tabs-nav-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.tab-workbench .ant-tabs-nav-list {
+  flex-wrap: nowrap;
+}
+
+/* 选中标签添加浅蓝色底纹，替代默认的字体变色 */
+.tab-workbench .ant-tabs-tab-active {
+  background: #e6f4ff !important;
+  border-radius: 6px 6px 0 0 !important;
+  transition: background 0.2s;
+}
+
+.tab-workbench .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #1677ff !important;
+}
+
+/* 鼠标悬停标签时轻微提示 */
+.tab-workbench .ant-tabs-tab:hover {
+  background: #f0f5ff;
+  border-radius: 6px 6px 0 0;
+}
+
+/* 隐藏默认的底部蓝色指示条 */
+.tab-workbench .ant-tabs-ink-bar {
+  display: none;
+}
+
+.tab-workbench .ant-tabs-content-holder {
+  flex: 1;
+  overflow: auto;
+  background: #f0f2f5;
+}
+
+.tab-workbench .ant-tabs-content,
+.tab-workbench .ant-tabs-tabpane {
+  min-height: 100%;
+  overflow: visible;
+}
+
+.tab-workbench .ant-tabs-tabpane-inactive {
+  display: none;
+}
+
+.tab-pane-content {
+  min-height: 100%;
+}
+
+.tab-workbench-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+}
+
+.tab-title {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-close-icon {
+  font-size: 12px;
+  color: #999;
+  transition: color 0.2s;
+}
+
+.tab-close-icon:hover {
+  color: #ff4d4f;
+}
+
+.tab-workbench-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 小屏下让 Tab 标题更紧凑 */
+@media (max-width: 768px) {
+  .tab-title {
+    max-width: 100px;
+  }
+
+  .tab-workbench .ant-tabs-nav {
+    padding: 4px 4px 0;
+  }
+}
+
+/* ========== 抢修记录模态窗口自定义滚动条 ========== */
+.emergency-repair-modal .ant-modal-body {
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 24px 4px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.12) transparent;
+}
+
+/* WebKit 浏览器 */
+.emergency-repair-modal .ant-modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.emergency-repair-modal .ant-modal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.emergency-repair-modal .ant-modal-body::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 3px;
+}
+
+.emergency-repair-modal .ant-modal-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* 配件表格禁止横向滚动条 */
+.emergency-repair-parts-table .ant-table-body,
+.emergency-repair-parts-table .ant-table-container {
+  overflow-x: hidden !important;
+}
+
+.emergency-repair-parts-table .ant-table-cell {
+  padding: 6px 8px !important;
+}
+
+/* ========== 抢修记录分组标题 ========== */
+.emergency-section-title {
+  display: flex;
+  align-items: center;
+  margin: 20px 0 16px 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #262626;
+  letter-spacing: 0.5px;
+  line-height: 1;
+}
+
+.emergency-section-title::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 16px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #1890ff 0%, #40a9ff 100%);
+  flex-shrink: 0;
+}
+
+.emergency-section-title .section-title-extra {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: normal;
+  color: #595959;
+}

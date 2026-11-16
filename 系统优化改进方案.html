@@ -1,0 +1,567 @@
+<h2 class="sr-only">设备管理系统 优化改进 + 新功能建议 可视化报告</h2>
+
+<div style="max-width: 960px; margin: 0 auto; font-family: var(--font-sans); padding: 0 24px;">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 0.5px solid var(--color-border-tertiary);">
+    <div>
+      <h1 style="font-size: 20px; font-weight: 500; margin: 0 0 4px 0; color: var(--color-text-primary);">设备管理系统 优化改进 + 新功能建议</h1>
+      <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0;">现有代码质量提升 + 业务功能扩展路线图 | 2026-07-31</p>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <span style="background: var(--color-background-info); color: var(--color-text-info); font-size: 12px; padding: 2px 8px; border-radius: 12px;">优化17项</span>
+      <span style="background: var(--color-background-success); color: var(--color-text-success); font-size: 12px; padding: 2px 8px; border-radius: 12px;">新功能10项</span>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 32px;">
+    <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 16px;">
+      <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0 0 4px 0;">后端文件</p>
+      <p style="font-size: 24px; font-weight: 500; margin: 0; color: var(--color-text-primary);">136</p>
+      <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 4px 0 0 0;">21 Controller</p>
+    </div>
+    <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 16px;">
+      <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0 0 4px 0;">前端组件</p>
+      <p style="font-size: 24px; font-weight: 500; margin: 0; color: var(--color-text-primary);">75+</p>
+      <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 4px 0 0 0;">19条路由</p>
+    </div>
+    <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 16px;">
+      <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0 0 4px 0;">数据库表</p>
+      <p style="font-size: 24px; font-weight: 500; margin: 0; color: var(--color-text-primary);">35+</p>
+      <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 4px 0 0 0;">49个迁移脚本</p>
+    </div>
+    <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 16px;">
+      <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0 0 4px 0;">业务空白</p>
+      <p style="font-size: 24px; font-weight: 500; margin: 0; color: #378ADD;">9处</p>
+      <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 4px 0 0 0;">10个新功能方向</p>
+    </div>
+  </div>
+
+  <!-- ============ 第一部分：现有代码优化 ============ -->
+  <div style="margin-bottom: 32px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 20px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #7F77DD; display: inline-block;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">第一部分：现有代码优化 (17项)</h2>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 20px;">
+        <h3 style="font-size: 14px; font-weight: 500; margin: 0 0 16px 0;">质量维度评分</h3>
+        <div style="position: relative; height: 300px;">
+          <canvas id="radarChart" role="img" aria-label="八维度质量雷达图"></canvas>
+        </div>
+      </div>
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 20px;">
+        <h3 style="font-size: 14px; font-weight: 500; margin: 0 0 16px 0;">改进项优先级分布</h3>
+        <div style="position: relative; height: 300px;">
+          <canvas id="pieChart" role="img" aria-label="优先级分布饼图"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- P0 -->
+    <div style="margin-bottom: 18px;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+        <span style="background: #E24B4A; color: white; font-size: 11px; padding: 2px 10px; border-radius: 10px; font-weight: 500;">P0 尽快修</span>
+        <span style="font-weight: 500; font-size: 14px;">3项</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="background: var(--color-background-primary); border-left: 3px solid #E24B4A; border-top: 0.5px solid var(--color-border-tertiary); border-right: 0.5px solid var(--color-border-tertiary); border-bottom: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px 16px; display: flex; align-items: flex-start; gap: 12px;">
+          <span style="font-size: 24px; font-weight: 500; color: #E24B4A; line-height: 1;">1</span>
+          <div>
+            <span style="font-weight: 500; font-size: 14px;">数据库密码明文 + 硬编码上传路径</span>
+            <span style="font-size: 11px; color: var(--color-text-tertiary); margin-left: 8px;">application.yml</span>
+            <p style="font-size: 12px; color: var(--color-text-secondary); margin: 4px 0 0 0;">Jasypt 加密敏感配置；upload-dir 从 C:/Users/admin/... 改为相对路径或环境变量</p>
+          </div>
+        </div>
+        <div style="background: var(--color-background-primary); border-left: 3px solid #E24B4A; border-top: 0.5px solid var(--color-border-tertiary); border-right: 0.5px solid var(--color-border-tertiary); border-bottom: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px 16px; display: flex; align-items: flex-start; gap: 12px;">
+          <span style="font-size: 24px; font-weight: 500; color: #E24B4A; line-height: 1;">2</span>
+          <div>
+            <span style="font-weight: 500; font-size: 14px;">分层架构不一致</span>
+            <span style="font-size: 11px; color: var(--color-text-tertiary); margin-left: 8px;">ContractController</span>
+            <p style="font-size: 12px; color: var(--color-text-secondary); margin: 4px 0 0 0;">Controller 直接注入 Mapper 执行 LambdaUpdateWrapper，应下沉到 Service 层</p>
+          </div>
+        </div>
+        <div style="background: var(--color-background-primary); border-left: 3px solid #E24B4A; border-top: 0.5px solid var(--color-border-tertiary); border-right: 0.5px solid var(--color-border-tertiary); border-bottom: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px 16px; display: flex; align-items: flex-start; gap: 12px;">
+          <span style="font-size: 24px; font-weight: 500; color: #E24B4A; line-height: 1;">3</span>
+          <div>
+            <span style="font-weight: 500; font-size: 14px;">缺少自定义业务异常体系</span>
+            <span style="font-size: 11px; color: var(--color-text-tertiary); margin-left: 8px;">全局</span>
+            <p style="font-size: 12px; color: var(--color-text-secondary); margin: 4px 0 0 0;">统一用 RuntimeException 抛异常，应创建 BusinessException(code, message) + 错误码枚举</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- P1 -->
+    <div style="margin-bottom: 18px;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; margin-top: 20px;">
+        <span style="background: #EF9F27; color: white; font-size: 11px; padding: 2px 10px; border-radius: 10px; font-weight: 500;">P1 尽快做</span>
+        <span style="font-weight: 500; font-size: 14px;">8项</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">4. 拆分巨型 Controller</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">OverhaulController (534行) 拆为 PlanController/DailyLogController/SparePartController</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">5. 补全数据库索引</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">partner.name, overhaul_plan(status,start_date), emergency_repair(status,created_at)</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">6. 添加 Swagger 注解</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">Controller 方法补 @Operation/@ApiResponse，让 SpringDoc 自动生成可交互文档</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">7. 清理项目根目录</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">40+ 手写 .sql、libreoffice.msi (372MB)、.tmp 文件归档或删除</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">8. 前端巨型组件拆分</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">useTabWorkbench.js (468行) 拆 hooks；EquipmentForm.jsx (>1000行) 拆子组件</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">9. 补全缺失菜单入口</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">施工通知单(/notices) 和 备品备件总览(/spare-parts-overview) 菜单缺失</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">10. 统一路由命名规范</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">contract/list 去掉 /list 后缀，部分 Controller 补类级 @RequestMapping</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">11. 优化缓存策略</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">Caffeine maxSize=100 偏保守，字段选项缓存改永不过期+手动刷新</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- P2 -->
+    <div style="margin-bottom: 8px;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; margin-top: 20px;">
+        <span style="background: #1D9E75; color: white; font-size: 11px; padding: 2px 10px; border-radius: 10px; font-weight: 500;">P2 有计划地做</span>
+        <span style="font-weight: 500; font-size: 14px;">6项</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">12. 补全单元测试</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">Service 层目标 60%+，JUnit5 + Mockito</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">13. Docker 容器化</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">Dockerfile + docker-compose.yml 简化部署</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">14. CI/CD 流水线</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">自动构建 + 测试 + 部署</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">15. 前端 E2E 测试</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">Playwright 覆盖核心业务流程</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">16. SQL 纳入 Flyway</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">40+ 散落 .sql 转为正式迁移脚本</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 14px;">
+          <p style="font-weight: 500; font-size: 13px; margin: 0 0 2px 0;">17. DTO 校验补全</p>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0;">@NotBlank/@Size/@Pattern 减少 Service 校验代码</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 第二部分：新功能建议 ============ -->
+  <div style="margin-bottom: 32px; padding-top: 24px; border-top: 0.5px solid var(--color-border-tertiary);">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 20px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #378ADD; display: inline-block;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">第二部分：新功能开发建议 (10项)</h2>
+    </div>
+
+    <div style="margin-bottom: 24px; position: relative; height: 350px;">
+      <canvas id="featureChart" role="img" aria-label="新功能价值-难度矩阵"></canvas>
+    </div>
+
+    <!-- 功能卡片 -->
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+
+      <!-- F1: 备件库存 -->
+      <div style="background: var(--color-background-primary); border: 1px solid var(--color-border-info); border-radius: var(--border-radius-lg); padding: 16px 20px; display: grid; grid-template-columns: 48px 1fr 140px; gap: 16px; align-items: start;">
+        <div style="width: 48px; height: 48px; background: #E6F1FB; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #378ADD;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#378ADD" stroke-width="1.5"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 10h18M8 3h8l2 5H6z"/></svg>
+        </div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span style="font-weight: 500; font-size: 15px;">F1. 备件库存管理</span>
+            <span style="background: var(--color-background-success); color: var(--color-text-success); font-size: 11px; padding: 1px 8px; border-radius: 10px;">高价值</span>
+            <span style="background: var(--color-background-warning); color: var(--color-text-warning); font-size: 11px; padding: 1px 8px; border-radius: 10px;">中难度</span>
+          </div>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0 0 6px 0;">当前 overhaul_spare_part 和 emergency_repair_part 仅依附于业务单据，无独立库存视图。新建独立的 spare_part 库存主表，支持入库/出库/调拨/盘点、安全库存预警。</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">入库管理</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">出库领用</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">库存盘点</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">安全库存预警</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">库存流水日志</span>
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">新增表 ~4张</p>
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">新增 API ~12个</p>
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">前端页面 ~3个</p>
+        </div>
+      </div>
+
+      <!-- F2: 设备巡检 -->
+      <div style="background: var(--color-background-primary); border: 1px solid var(--color-border-info); border-radius: var(--border-radius-lg); padding: 16px 20px; display: grid; grid-template-columns: 48px 1fr 140px; gap: 16px; align-items: start;">
+        <div style="width: 48px; height: 48px; background: #EAF3DE; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#639922" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg>
+        </div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span style="font-weight: 500; font-size: 15px;">F2. 设备巡检管理</span>
+            <span style="background: var(--color-background-success); color: var(--color-text-success); font-size: 11px; padding: 1px 8px; border-radius: 10px;">高价值</span>
+          </div>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0 0 6px 0;">制定巡检计划（日/周/月），定义巡检项目和标准。移动端扫码巡检、拍照留证、异常上报、自动生成巡检报告。从"坏了再修"到"提前发现"。</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">巡检计划</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">巡检任务</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">异常上报</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">扫码签到</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">巡检报告</span>
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">新增表 ~5张</p>
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">新增 API ~15个</p>
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">前端页面 ~4个</p>
+        </div>
+      </div>
+
+      <!-- F3: 日常维保工单 -->
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px 20px; display: grid; grid-template-columns: 48px 1fr 140px; gap: 16px; align-items: start;">
+        <div style="width: 48px; height: 48px; background: #FAECE7; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D85A30" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
+        </div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span style="font-weight: 500; font-size: 15px;">F3. 日常维保工单系统</span>
+            <span style="background: var(--color-background-success); color: var(--color-text-success); font-size: 11px; padding: 1px 8px; border-radius: 10px;">高价值</span>
+            <span style="background: #E24B4A; color: white; font-size: 11px; padding: 1px 8px; border-radius: 10px;">高难度</span>
+          </div>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0 0 6px 0;">填补"大检修"和"抢修"之间的日常维修空白。故障报修 -> 派工 -> 接单 -> 维修 -> 验收，全流程工单流转。与备件库存联动扣减。</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">故障报修</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">派工接单</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">维修记录</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">工时统计</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">配件消耗</span>
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">新增表 ~4张</p>
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">新增 API ~14个</p>
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">前端页面 ~5个</p>
+        </div>
+      </div>
+
+      <!-- F4: 设备保养计划 -->
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px 20px; display: grid; grid-template-columns: 48px 1fr 140px; gap: 16px; align-items: start;">
+        <div style="width: 48px; height: 48px; background: #FBEAF0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D4537E" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        </div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span style="font-weight: 500; font-size: 15px;">F4. 预防性保养计划</span>
+            <span style="background: var(--color-background-success); color: var(--color-text-success); font-size: 11px; padding: 1px 8px; border-radius: 10px;">高价值</span>
+            <span style="background: var(--color-background-warning); color: var(--color-text-warning); font-size: 11px; padding: 1px 8px; border-radius: 10px;">中难度</span>
+          </div>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 0 0 6px 0;">基于设备类型和运行参数自动生成保养计划。支持按运行时长/日历周期/使用次数触发提醒，保养到期自动通知。</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">保养计划</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">周期提醒</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">保养记录</span>
+            <span style="font-size: 11px; padding: 2px 8px; background: var(--color-background-secondary); border-radius: 4px;">到期预警</span>
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">新增表 ~3张</p>
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">新增 API ~10个</p>
+          <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">前端页面 ~3个</p>
+        </div>
+      </div>
+
+      <!-- F5-F7: 快捷功能 -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 4px;">
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px;">
+          <div style="width: 36px; height: 36px; background: #EEEDFE; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7F77DD" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          </div>
+          <span style="font-weight: 500; font-size: 14px;">F5. 设备二维码</span>
+          <span style="background: var(--color-background-info); color: var(--color-text-info); font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 6px;">低难度</span>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 6px 0 0 0;">每台设备生成唯一二维码，打印贴在设备上。扫码查看设备信息、历史维修、参数、文档，支持现场快速报修。</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px;">
+          <div style="width: 36px; height: 36px; background: #E1F5EE; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D9E75" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          </div>
+          <span style="font-weight: 500; font-size: 14px;">F6. 数据看板大屏</span>
+          <span style="background: var(--color-background-info); color: var(--color-text-info); font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 6px;">中难度</span>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 6px 0 0 0;">设备总览看板：在线/离线/故障数量、检修进度甘特图、本月工单统计、备件消耗趋势，适合大屏展示。</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px;">
+          <div style="width: 36px; height: 36px; background: #FAEEDA; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EF9F27" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <span style="font-weight: 500; font-size: 14px;">F7. 报表导出中心</span>
+          <span style="background: var(--color-background-info); color: var(--color-text-info); font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 6px;">低难度</span>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 6px 0 0 0;">统一报表入口，自定义时间范围和数据维度，导出设备台账、维修记录、备件消耗等 Excel/PDF 报表。</p>
+        </div>
+      </div>
+
+      <!-- F8-F10 -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px;">
+          <div style="width: 36px; height: 36px; background: #E6F1FB; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#378ADD" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          </div>
+          <span style="font-weight: 500; font-size: 14px;">F8. 设备履历档案</span>
+          <span style="background: var(--color-background-info); color: var(--color-text-info); font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 6px;">低难度</span>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 6px 0 0 0;">设备全生命周期时间线：采购->投用->维修/保养->参数变更->报废。聚合展示每台设备的完整历史。</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px;">
+          <div style="width: 36px; height: 36px; background: #EAF3DE; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#639922" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <span style="font-weight: 500; font-size: 14px;">F9. 移动端适配</span>
+          <span style="background: #E24B4A; color: white; font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 6px;">高难度</span>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 6px 0 0 0;">响应式设计或独立移动端 H5/小程序，支持现场扫码、拍照上传、巡检打卡、快速报修。</p>
+        </div>
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px;">
+          <div style="width: 36px; height: 36px; background: #FBEAF0; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4537E" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <span style="font-weight: 500; font-size: 14px;">F10. 设备预警系统</span>
+          <span style="background: var(--color-background-warning); color: var(--color-text-warning); font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 6px;">中难度</span>
+          <p style="font-size: 12px; color: var(--color-text-secondary); margin: 6px 0 0 0;">基于设备参数阈值自动预警（如温度超限、振动异常）。保养到期提醒、备件库存不足告警。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 第三部分：实施路线图 ============ -->
+  <div style="margin-bottom: 32px; padding-top: 24px; border-top: 0.5px solid var(--color-border-tertiary);">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 20px;">
+      <span style="width: 4px; height: 18px; border-radius: 2px; background: #1D9E75; display: inline-block;"></span>
+      <h2 style="font-size: 17px; font-weight: 500; margin: 0;">第三部分：综合实施路线图</h2>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 18px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+          <span style="width: 12px; height: 12px; border-radius: 50%; background: #E24B4A;"></span>
+          <span style="font-weight: 500; font-size: 15px;">第一阶段 (1-2周)</span>
+        </div>
+        <div style="font-size: 12px; color: var(--color-text-secondary);">
+          <p style="margin: 0 0 8px 0; font-weight: 500; color: var(--color-text-primary);">安全加固 + 紧急修复</p>
+          <div style="background: var(--color-background-secondary); border-radius: 6px; padding: 8px 12px; margin-bottom: 8px;">
+            <p style="margin: 0; font-size: 11px; color: #E24B4A;">优化项 #1 #2 #9</p>
+            <p style="margin: 2px 0 0 0;">密码加密 + 硬编码修复 + 菜单入口补全</p>
+          </div>
+          <p style="margin: 0; color: var(--color-text-tertiary); font-size: 11px;">工作量：2-3人天</p>
+        </div>
+      </div>
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 18px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+          <span style="width: 12px; height: 12px; border-radius: 50%; background: #EF9F27;"></span>
+          <span style="font-weight: 500; font-size: 15px;">第二阶段 (2-4周)</span>
+        </div>
+        <div style="font-size: 12px; color: var(--color-text-secondary);">
+          <p style="margin: 0 0 8px 0; font-weight: 500; color: var(--color-text-primary);">代码质量 + 新功能启动</p>
+          <div style="background: var(--color-background-secondary); border-radius: 6px; padding: 8px 12px; margin-bottom: 8px;">
+            <p style="margin: 0; font-size: 11px; color: #EF9F27;">优化项 #3-#11</p>
+            <p style="margin: 2px 0 0 0;">异常体系 + 巨型拆分 + 索引 + Swagger + 清理 + 缓存</p>
+          </div>
+          <div style="background: #E6F1FB; border-radius: 6px; padding: 8px 12px;">
+            <p style="margin: 0; font-size: 11px; color: #378ADD;">新功能 F5 F7</p>
+            <p style="margin: 2px 0 0 0;">设备二维码 + 报表导出中心</p>
+          </div>
+          <p style="margin: 4px 0 0 0; color: var(--color-text-tertiary); font-size: 11px;">工作量：5-8人天</p>
+        </div>
+      </div>
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 18px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+          <span style="width: 12px; height: 12px; border-radius: 50%; background: #378ADD;"></span>
+          <span style="font-weight: 500; font-size: 15px;">第三阶段 (4-8周)</span>
+        </div>
+        <div style="font-size: 12px; color: var(--color-text-secondary);">
+          <p style="margin: 0 0 8px 0; font-weight: 500; color: var(--color-text-primary);">新功能主力开发</p>
+          <div style="background: #E6F1FB; border-radius: 6px; padding: 8px 12px; margin-bottom: 8px;">
+            <p style="margin: 0; font-size: 11px; color: #378ADD;">新功能 F1 F2 F4 F8</p>
+            <p style="margin: 2px 0 0 0;">备件库存 + 巡检管理 + 保养计划 + 设备履历</p>
+          </div>
+          <div style="background: var(--color-background-secondary); border-radius: 6px; padding: 8px 12px; margin-bottom: 8px;">
+            <p style="margin: 0; font-size: 11px; color: #1D9E75;">优化项 #12-#17</p>
+            <p style="margin: 2px 0 0 0;">测试 + Docker + CI/CD + E2E + SQL归档</p>
+          </div>
+          <p style="margin: 4px 0 0 0; color: var(--color-text-tertiary); font-size: 11px;">工作量：15-25人天</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 18px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+          <span style="width: 12px; height: 12px; border-radius: 50%; background: #7F77DD;"></span>
+          <span style="font-weight: 500; font-size: 15px;">第四阶段 (8-12周)</span>
+        </div>
+        <div style="font-size: 12px; color: var(--color-text-secondary);">
+          <p style="margin: 0 0 8px 0; font-weight: 500; color: var(--color-text-primary);">深度功能 + 移动化</p>
+          <div style="background: #EEEDFE; border-radius: 6px; padding: 8px 12px;">
+            <p style="margin: 0; font-size: 11px; color: #7F77DD;">新功能 F3 F6 F9 F10</p>
+            <p style="margin: 2px 0 0 0;">维保工单 + 数据大屏 + 移动端 + 预警系统</p>
+          </div>
+          <p style="margin: 4px 0 0 0; color: var(--color-text-tertiary); font-size: 11px;">工作量：20-30人天</p>
+        </div>
+      </div>
+      <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 18px;">
+        <p style="font-weight: 500; font-size: 14px; margin: 0 0 14px 0;">系统亮点（继续保持）</p>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+          <span style="font-size: 12px; padding: 6px 10px; background: var(--color-background-secondary); border-radius: 6px;">闭包表无限层级树</span>
+          <span style="font-size: 12px; padding: 6px 10px; background: var(--color-background-secondary); border-radius: 6px;">Tab工作台分组</span>
+          <span style="font-size: 12px; padding: 6px 10px; background: var(--color-background-secondary); border-radius: 6px;">字段库动态选项</span>
+          <span style="font-size: 12px; padding: 6px 10px; background: var(--color-background-secondary); border-radius: 6px;">OCR水印提取</span>
+          <span style="font-size: 12px; padding: 6px 10px; background: var(--color-background-secondary); border-radius: 6px;">参数版本历史</span>
+          <span style="font-size: 12px; padding: 6px 10px; background: var(--color-background-secondary); border-radius: 6px;">Office在线预览</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding: 16px 0 8px 0; border-top: 0.5px solid var(--color-border-tertiary); font-size: 12px; color: var(--color-text-tertiary); text-align: center;">
+    设备管理系统 | 17项优化 + 10项新功能 | 分四阶段实施
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+(function() {
+  var c = {
+    purple: '#7F77DD',
+    blue: '#378ADD',
+    teal: '#1D9E75',
+    amber: '#EF9F27',
+    red: '#E24B4A',
+    green: '#639922',
+    coral: '#D85A30',
+    pink: '#D4537E'
+  };
+
+  var isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  var textColor = isDark ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.55)';
+  var gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+
+  // Radar
+  new Chart(document.getElementById('radarChart'), {
+    type: 'radar',
+    data: {
+      labels: ['架构设计','代码质量','安全性','性能优化','测试覆盖','可维护性','文档完善','DevOps'],
+      datasets: [{
+        label: '当前',
+        data: [7.0, 5.5, 5.0, 5.0, 1.5, 5.0, 7.5, 2.0],
+        backgroundColor: 'rgba(127,119,221,0.12)',
+        borderColor: c.purple,
+        borderWidth: 1.5,
+        pointBackgroundColor: c.purple,
+        pointRadius: 4
+      }, {
+        label: '目标',
+        data: [8.5, 7.5, 7.0, 7.5, 6.0, 7.5, 8.0, 6.5],
+        backgroundColor: 'rgba(55,138,221,0.06)',
+        borderColor: c.blue,
+        borderWidth: 1.5,
+        borderDash: [4,4],
+        pointBackgroundColor: c.blue,
+        pointRadius: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { r: { min:0, max:10, ticks:{ stepSize:2, backdropColor:'transparent', font:{size:10}, color: textColor }, pointLabels:{ font:{size:11}, color: textColor }, grid:{ color:gridColor } } },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // Pie
+  var pieChart = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['P0 高优','P1 中优','P2 低优'],
+      datasets: [{ data: [3,8,6], backgroundColor: [c.red,c.amber,c.teal], borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: { legend: { display: false } }
+    },
+    plugins: [{
+      id: 'center',
+      afterDraw: function(chart) {
+        var ctx = chart.ctx;
+        var cx = (chart.chartArea.left + chart.chartArea.right)/2;
+        var cy = (chart.chartArea.top + chart.chartArea.bottom)/2;
+        ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.font='500 22px sans-serif'; ctx.fillStyle=isDark?'#eee':'#333';
+        ctx.fillText('17',cx,cy-8);
+        ctx.font='11px sans-serif'; ctx.fillStyle=textColor;
+        ctx.fillText('改进项',cx,cy+12);
+        ctx.restore();
+      }
+    }]
+  });
+
+  // Feature matrix scatter
+  new Chart(document.getElementById('featureChart'), {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: '新功能',
+        data: [
+          {x:5,y:9,label:'F1 备件库存'},
+          {x:4,y:8.5,label:'F2 巡检管理'},
+          {x:7,y:8,label:'F3 维保工单'},
+          {x:4,y:7.5,label:'F4 保养计划'},
+          {x:2,y:7,label:'F5 设备二维码'},
+          {x:5,y:6.5,label:'F6 数据大屏'},
+          {x:2,y:6,label:'F7 报表中心'},
+          {x:3,y:7.5,label:'F8 设备履历'},
+          {x:8.5,y:8.5,label:'F9 移动端'},
+          {x:5,y:6,label:'F10 预警系统'}
+        ],
+        backgroundColor: [c.blue,c.green,c.coral,c.pink,c.purple,c.teal,c.amber,c.blue,c.red,c.coral],
+        pointRadius: 9, pointHoverRadius: 12, borderColor: 'transparent'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { title:{ display:true, text:'开发难度 (低 -> 高)', font:{size:12}, color:textColor }, min:0, max:10, grid:{ color:gridColor }, ticks:{ font:{size:10}, color:textColor } },
+        y: { title:{ display:true, text:'业务价值 (低 -> 高)', font:{size:12}, color:textColor }, min:4, max:10, grid:{ color:gridColor }, ticks:{ font:{size:10}, color:textColor } }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: function(ctx){ return ctx.raw.label; } } }
+      }
+    }
+  });
+
+})();
+</script>
+
+<div style="max-width: 960px; margin: 0 auto; padding: 0 24px 32px 24px;">
+  <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--color-text-secondary);">
+    <span style="display: flex; align-items: center; gap: 4px;"><span style="width:10px;height:10px;border-radius:2px;background:#7F77DD;"></span>当前</span>
+    <span style="display: flex; align-items: center; gap: 4px;"><span style="width:10px;height:3px;border-radius:1px;background:#378ADD;"></span>目标</span>
+    <span style="display: flex; align-items: center; gap: 4px;"><span style="width:10px;height:10px;border-radius:50%;background:#E24B4A;"></span>P0</span>
+    <span style="display: flex; align-items: center; gap: 4px;"><span style="width:10px;height:10px;border-radius:50%;background:#EF9F27;"></span>P1</span>
+    <span style="display: flex; align-items: center; gap: 4px;"><span style="width:10px;height:10px;border-radius:50%;background:#1D9E75;"></span>P2</span>
+  </div>
+</div>

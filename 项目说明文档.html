@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>设备管理系统 · 项目说明文档</title>
+<style>
+
+    @page {
+        size: A4;
+        margin: 2.5cm 2cm 2.5cm 2cm;
+        @bottom-center {
+            content: counter(page);
+            font-size: 10pt;
+            color: #666;
+        }
+    }
+
+    @page :first {
+        margin: 0;
+        @bottom-center { content: none; }
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+        font-size: 11pt;
+        line-height: 1.8;
+        color: #333;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* 封面 */
+    .cover {
+        page: cover;
+        page-break-after: always;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        text-align: center;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        padding: 3cm;
+    }
+
+    .cover-title {
+        font-size: 32pt;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5em;
+        letter-spacing: 2px;
+    }
+
+    .cover-meta {
+        font-size: 14pt;
+        color: #555;
+        margin-top: 2em;
+    }
+
+    .cover-meta p {
+        margin: 0.4em 0;
+    }
+
+    .cover-line {
+        width: 80px;
+        height: 4px;
+        background: #3498db;
+        margin: 1.5em auto;
+        border-radius: 2px;
+    }
+
+    /* 目录 */
+    .toc-page {
+        page-break-after: always;
+    }
+
+    .toc-title {
+        font-size: 20pt;
+        font-weight: 700;
+        text-align: center;
+        margin-bottom: 1.5em;
+        color: #2c3e50;
+    }
+
+    .toc {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .toc li {
+        margin: 0.6em 0;
+        font-size: 12pt;
+    }
+
+    .toc a {
+        text-decoration: none;
+        color: #333;
+        border-bottom: 1px dotted #bbb;
+    }
+
+    .toc a:hover {
+        color: #3498db;
+    }
+
+    /* 正文 */
+    .content {
+        padding-top: 0;
+    }
+
+    h1 {
+        font-size: 22pt;
+        color: #2c3e50;
+        border-bottom: 2px solid #3498db;
+        padding-bottom: 0.3em;
+        margin-top: 1.5em;
+    }
+
+    h2 {
+        font-size: 16pt;
+        color: #34495e;
+        margin-top: 1.5em;
+        margin-bottom: 0.5em;
+        border-left: 4px solid #3498db;
+        padding-left: 0.5em;
+    }
+
+    h3 {
+        font-size: 13pt;
+        color: #555;
+        margin-top: 1.2em;
+        margin-bottom: 0.4em;
+    }
+
+    p {
+        margin: 0.8em 0;
+    }
+
+    strong {
+        color: #2c3e50;
+    }
+
+    blockquote {
+        margin: 1em 0;
+        padding: 0.8em 1.2em;
+        background: #f8f9fa;
+        border-left: 4px solid #3498db;
+        color: #555;
+        font-style: italic;
+    }
+
+    hr {
+        border: none;
+        border-top: 1px solid #ddd;
+        margin: 1.5em 0;
+    }
+
+    /* 表格 */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1em 0;
+        font-size: 10.5pt;
+    }
+
+    th, td {
+        border: 1px solid #ddd;
+        padding: 8px 10px;
+        text-align: left;
+    }
+
+    th {
+        background: #3498db;
+        color: #fff;
+        font-weight: 600;
+    }
+
+    tr:nth-child(even) {
+        background: #f4f8fb;
+    }
+
+    tr:hover {
+        background: #e8f4fc;
+    }
+
+    /* 代码块 */
+    pre {
+        background: #f4f4f4;
+        padding: 1em;
+        border-radius: 6px;
+        overflow-x: auto;
+        font-size: 9.5pt;
+        line-height: 1.5;
+        border: 1px solid #e0e0e0;
+    }
+
+    code {
+        font-family: "Consolas", "Monaco", "Courier New", monospace;
+        background: #f4f4f4;
+        padding: 2px 5px;
+        border-radius: 3px;
+        font-size: 0.95em;
+    }
+
+    pre code {
+        background: transparent;
+        padding: 0;
+        border-radius: 0;
+    }
+
+    pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.codehilite .hll { background-color: #ffffcc }
+.codehilite .c { color: #60A0B0; font-style: italic } /* Comment */
+.codehilite .err { border: 1px solid #F00 } /* Error */
+.codehilite .k { color: #007020; font-weight: bold } /* Keyword */
+.codehilite .o { color: #666 } /* Operator */
+.codehilite .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.codehilite .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.codehilite .cp { color: #007020 } /* Comment.Preproc */
+.codehilite .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.codehilite .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.codehilite .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.codehilite .gd { color: #A00000 } /* Generic.Deleted */
+.codehilite .ge { font-style: italic } /* Generic.Emph */
+.codehilite .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.codehilite .gr { color: #F00 } /* Generic.Error */
+.codehilite .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.codehilite .gi { color: #00A000 } /* Generic.Inserted */
+.codehilite .go { color: #888 } /* Generic.Output */
+.codehilite .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.codehilite .gs { font-weight: bold } /* Generic.Strong */
+.codehilite .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.codehilite .gt { color: #04D } /* Generic.Traceback */
+.codehilite .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.codehilite .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.codehilite .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.codehilite .kp { color: #007020 } /* Keyword.Pseudo */
+.codehilite .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.codehilite .kt { color: #902000 } /* Keyword.Type */
+.codehilite .m { color: #40A070 } /* Literal.Number */
+.codehilite .s { color: #4070A0 } /* Literal.String */
+.codehilite .na { color: #4070A0 } /* Name.Attribute */
+.codehilite .nb { color: #007020 } /* Name.Builtin */
+.codehilite .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.codehilite .no { color: #60ADD5 } /* Name.Constant */
+.codehilite .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.codehilite .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.codehilite .ne { color: #007020 } /* Name.Exception */
+.codehilite .nf { color: #06287E } /* Name.Function */
+.codehilite .nl { color: #002070; font-weight: bold } /* Name.Label */
+.codehilite .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.codehilite .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.codehilite .nv { color: #BB60D5 } /* Name.Variable */
+.codehilite .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.codehilite .w { color: #BBB } /* Text.Whitespace */
+.codehilite .mb { color: #40A070 } /* Literal.Number.Bin */
+.codehilite .mf { color: #40A070 } /* Literal.Number.Float */
+.codehilite .mh { color: #40A070 } /* Literal.Number.Hex */
+.codehilite .mi { color: #40A070 } /* Literal.Number.Integer */
+.codehilite .mo { color: #40A070 } /* Literal.Number.Oct */
+.codehilite .sa { color: #4070A0 } /* Literal.String.Affix */
+.codehilite .sb { color: #4070A0 } /* Literal.String.Backtick */
+.codehilite .sc { color: #4070A0 } /* Literal.String.Char */
+.codehilite .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.codehilite .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.codehilite .s2 { color: #4070A0 } /* Literal.String.Double */
+.codehilite .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.codehilite .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.codehilite .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.codehilite .sx { color: #C65D09 } /* Literal.String.Other */
+.codehilite .sr { color: #235388 } /* Literal.String.Regex */
+.codehilite .s1 { color: #4070A0 } /* Literal.String.Single */
+.codehilite .ss { color: #517918 } /* Literal.String.Symbol */
+.codehilite .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.codehilite .fm { color: #06287E } /* Name.Function.Magic */
+.codehilite .vc { color: #BB60D5 } /* Name.Variable.Class */
+.codehilite .vg { color: #BB60D5 } /* Name.Variable.Global */
+.codehilite .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.codehilite .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.codehilite .il { color: #40A070 } /* Literal.Number.Integer.Long */
+
+    /* 列表 */
+    ul, ol {
+        margin: 0.5em 0;
+        padding-left: 1.8em;
+    }
+
+    li {
+        margin: 0.3em 0;
+    }
+    
+</style>
+</head>
+<body>
+
+<div class="cover">
+    <div class="cover-title">设备管理系统 · 项目说明文档</div>
+    <div class="cover-line"></div>
+    <div class="cover-meta">
+        <p><strong>作者：</strong>WorkBuddy</p>
+        <p><strong>日期：</strong>2026-05-12</p>
+    </div>
+</div>
+
+<div class="toc-page">
+    <div class="toc-title">目 录</div>
+    <ul class="toc">
+<li><a href="#一-项目概述">一、项目概述</a></li>
+    <li><a href="#技术栈">技术栈</a></li>
+<li><a href="#二-根目录结构">二、根目录结构</a></li>
+<li><a href="#三-后端目录结构-backend">三、后端目录结构 backend/</a></li>
+    <li><a href="#后端关键配置-application-yml">后端关键配置（application.yml）</a></li>
+<li><a href="#四-前端目录结构-frontend">四、前端目录结构 frontend/</a></li>
+    <li><a href="#前端路由表">前端路由表</a></li>
+    <li><a href="#前端-API-接口模块">前端 API 接口模块</a></li>
+<li><a href="#五-核心技术亮点">五、核心技术亮点</a></li>
+    <li><a href="#1-设备无限层级树-闭包表方案">1. 设备无限层级树（闭包表方案）</a></li>
+    <li><a href="#2-动态字段选项系统-字段库">2. 动态字段选项系统（字段库）</a></li>
+    <li><a href="#3-合同多级结构">3. 合同多级结构</a></li>
+    <li><a href="#4-Vite-开发代理">4. Vite 开发代理</a></li>
+<li><a href="#六-服务启动指南">六、服务启动指南</a></li>
+    <li><a href="#环境依赖">环境依赖</a></li>
+    <li><a href="#数据库初始化-首次部署">数据库初始化（首次部署）</a></li>
+    <li><a href="#方式一-使用-BAT-脚本一键启动-推荐">方式一：使用 BAT 脚本一键启动（推荐）</a></li>
+    <li><a href="#方式二-手动命令行启动">方式二：手动命令行启动</a></li>
+    <li><a href="#访问地址">访问地址</a></li>
+    <li><a href="#生产环境构建">生产环境构建</a></li>
+    <li><a href="#常见问题排查">常见问题排查</a></li>
+<li><a href="#七-目录与模块对应关系速查">七、目录与模块对应关系速查</a></li>
+</ul>
+</div>
+
+<div class="content">
+<h1 id="_1">设备管理系统 · 项目说明文档</h1>
+<blockquote>
+<p>版本：1.0.0 · 更新时间：2026-04-21</p>
+</blockquote>
+<hr />
+<h2 id="一-项目概述">一、项目概述</h2>
+<p>本系统是一套<strong>前后端分离的设备管理平台</strong>，面向工厂/车间场景，支持设备资产的全生命周期管理，涵盖设备台账、检修记录、合同管理、合作单位等核心业务模块。</p>
+<h3 id="技术栈">技术栈</h3>
+<table>
+<thead>
+<tr>
+<th>层次</th>
+<th>技术选型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前端</td>
+<td>React 18 + Ant Design 5 + Vite 5 + React Router 6 + Axios</td>
+</tr>
+<tr>
+<td>后端</td>
+<td>Spring Boot 3.2.3 + MyBatis-Plus 3.5.7 + Java 17</td>
+</tr>
+<tr>
+<td>数据库</td>
+<td>MySQL 8.x（数据库名：<code>device_management</code>）</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="二-根目录结构">二、根目录结构</h2>
+<div class="codehilite"><pre><span></span><code><span class="err">设备管理</span><span class="o">/</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">backend</span><span class="o">/</span><span class="w">                    </span><span class="c1"># 后端 Spring Boot 项目</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">frontend</span><span class="o">/</span><span class="w">                   </span><span class="c1"># 前端 React 项目</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">uploads</span><span class="o">/</span><span class="w">                    </span><span class="c1"># 用户上传的图片/附件存储目录</span>
+<span class="err">│</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">device_management</span><span class="o">.</span><span class="n">sql</span><span class="w">       </span><span class="c1"># 主数据库初始化脚本（首次部署执行）</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">add_</span><span class="o">*.</span><span class="n">sql</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">fix_</span><span class="o">*.</span><span class="n">sql</span><span class="w">       </span><span class="c1"># 各阶段数据库变更/修复脚本</span>
+<span class="err">│</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">start</span><span class="o">-</span><span class="n">backend</span><span class="o">.</span><span class="n">bat</span><span class="w">           </span><span class="c1"># 一键启动后端脚本（Windows）</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">start</span><span class="o">-</span><span class="n">frontend</span><span class="o">.</span><span class="n">bat</span><span class="w">          </span><span class="c1"># 一键启动前端脚本（Windows）</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">diagnose</span><span class="o">.</span><span class="n">bat</span><span class="w">                </span><span class="c1"># 运维诊断工具脚本</span>
+<span class="err">├──</span><span class="w"> </span><span class="err">执行清理脚本</span><span class="o">.</span><span class="n">bat</span><span class="w">             </span><span class="c1"># 数据清理脚本</span>
+<span class="err">│</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">count_tables</span><span class="o">.</span><span class="n">py</span><span class="w">             </span><span class="c1"># 统计数据库表数量的 Python 工具</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">read_accdb</span><span class="o">.</span><span class="n">py</span><span class="w">               </span><span class="c1"># 读取 .accdb 文件的 Python 工具</span>
+<span class="err">│</span>
+<span class="err">└──</span><span class="w"> </span><span class="o">*.</span><span class="n">md</span><span class="w">                        </span><span class="c1"># 各功能模块的开发说明与实施总结文档</span>
+</code></pre></div>
+
+<hr />
+<h2 id="三-后端目录结构-backend">三、后端目录结构 <code>backend/</code></h2>
+<div class="codehilite"><pre><span></span><code><span class="n">backend</span><span class="o">/</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">pom</span><span class="o">.</span><span class="n">xml</span><span class="w">                                   </span><span class="c1"># Maven 构建配置文件</span>
+<span class="err">└──</span><span class="w"> </span><span class="n">src</span><span class="o">/</span>
+<span class="w">    </span><span class="err">└──</span><span class="w"> </span><span class="n">main</span><span class="o">/</span>
+<span class="w">        </span><span class="err">├──</span><span class="w"> </span><span class="n">java</span><span class="o">/</span><span class="n">com</span><span class="o">/</span><span class="n">device</span><span class="o">/</span><span class="w">                  </span><span class="c1"># Java 主代码包（groupId: com.device）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">DeviceManagementApplication</span><span class="o">.</span><span class="n">java</span><span class="w">   </span><span class="c1"># 应用启动入口（@MapperScan）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">common</span><span class="o">/</span><span class="w">                       </span><span class="c1"># 通用基础类</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">Result</span><span class="o">.</span><span class="n">java</span><span class="w">               </span><span class="c1"># 统一 API 响应格式封装</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">PageQuery</span><span class="o">.</span><span class="n">java</span><span class="w">            </span><span class="c1"># 分页查询参数封装</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">config</span><span class="o">/</span><span class="w">                       </span><span class="c1"># 配置类</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">WebConfig</span><span class="o">.</span><span class="n">java</span><span class="w">            </span><span class="c1"># CORS 跨域配置</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">WebMvcConfig</span><span class="o">.</span><span class="n">java</span><span class="w">         </span><span class="c1"># 静态资源映射（uploads 目录）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">MyMetaObjectHandler</span><span class="o">.</span><span class="n">java</span><span class="w">  </span><span class="c1"># MyBatis-Plus 自动填充（创建/更新时间）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">controller</span><span class="o">/</span><span class="w">                   </span><span class="c1"># REST 控制器层（11 个）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentController</span><span class="o">.</span><span class="n">java</span><span class="w">      </span><span class="c1"># 设备增删改查 + 树形/层级操作</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentModelController</span><span class="o">.</span><span class="n">java</span><span class="w"> </span><span class="c1"># 设备型号库管理</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentImageController</span><span class="o">.</span><span class="n">java</span><span class="w"> </span><span class="c1"># 设备图片上传/管理</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">MaintenanceController</span><span class="o">.</span><span class="n">java</span><span class="w">    </span><span class="c1"># 检修记录管理</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">ContractController</span><span class="o">.</span><span class="n">java</span><span class="w">       </span><span class="c1"># 合同管理（含附件重命名）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">SupplierController</span><span class="o">.</span><span class="n">java</span><span class="w">       </span><span class="c1"># 合作单位 + 联系人管理</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">WorkshopController</span><span class="o">.</span><span class="n">java</span><span class="w">       </span><span class="c1"># 车间管理</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">FieldOptionController</span><span class="o">.</span><span class="n">java</span><span class="w">    </span><span class="c1"># 动态字段选项管理</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">DashboardController</span><span class="o">.</span><span class="n">java</span><span class="w">      </span><span class="c1"># 首页统计数据接口</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">FileController</span><span class="o">.</span><span class="n">java</span><span class="w">           </span><span class="c1"># 文件上传与访问</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">GlobalExceptionHandler</span><span class="o">.</span><span class="n">java</span><span class="w">   </span><span class="c1"># 全局异常统一处理</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">service</span><span class="o">/</span><span class="w">                      </span><span class="c1"># 业务逻辑层（4 个）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentService</span><span class="o">.</span><span class="n">java</span><span class="w">         </span><span class="c1"># 设备核心服务（含无限层级树逻辑）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">MaintenanceService</span><span class="o">.</span><span class="n">java</span><span class="w">        </span><span class="c1"># 检修记录业务逻辑</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">FieldOptionService</span><span class="o">.</span><span class="n">java</span><span class="w">        </span><span class="c1"># 动态字段选项业务逻辑</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">EquipmentModelService</span><span class="o">.</span><span class="n">java</span><span class="w">     </span><span class="c1"># 设备型号库服务</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">mapper</span><span class="o">/</span><span class="w">                       </span><span class="c1"># 数据库访问层 - MyBatis-Plus Mapper（16 个）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentClosureMapper</span><span class="o">.</span><span class="n">java</span><span class="w">   </span><span class="c1"># 闭包表核心 Mapper（无限层级）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentImageMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentModelMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentParamMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">ContractMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">ContractItemMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">ContractAttachmentMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">MaintenanceRecordMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">MaintenanceDailyLogMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">SupplierMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">PartnerContactMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">WorkshopMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">FieldDefinitionMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">FieldModuleMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">FieldOptionMapper</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">entity</span><span class="o">/</span><span class="w">                       </span><span class="c1"># 数据库实体类（16 个，与表一一对应）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">Equipment</span><span class="o">.</span><span class="n">java</span><span class="w">            </span><span class="c1"># 设备主体</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentClosure</span><span class="o">.</span><span class="n">java</span><span class="w">     </span><span class="c1"># 设备闭包表（无限层级关系存储）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentImage</span><span class="o">.</span><span class="n">java</span><span class="w">       </span><span class="c1"># 设备图片</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentModel</span><span class="o">.</span><span class="n">java</span><span class="w">       </span><span class="c1"># 设备型号</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentParam</span><span class="o">.</span><span class="n">java</span><span class="w">       </span><span class="c1"># 设备参数</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">Contract</span><span class="o">.</span><span class="n">java</span><span class="w">            </span><span class="c1"># 合同</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">ContractItem</span><span class="o">.</span><span class="n">java</span><span class="w">        </span><span class="c1"># 合同条目</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">ContractAttachment</span><span class="o">.</span><span class="n">java</span><span class="w">  </span><span class="c1"># 合同附件</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">MaintenanceRecord</span><span class="o">.</span><span class="n">java</span><span class="w">   </span><span class="c1"># 检修记录</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">MaintenanceDailyLog</span><span class="o">.</span><span class="n">java</span><span class="w"> </span><span class="c1"># 检修日志</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">Supplier</span><span class="o">.</span><span class="n">java</span><span class="w">            </span><span class="c1"># 合作单位</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">PartnerContact</span><span class="o">.</span><span class="n">java</span><span class="w">      </span><span class="c1"># 合作单位联系人</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">Workshop</span><span class="o">.</span><span class="n">java</span><span class="w">            </span><span class="c1"># 车间</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">FieldDefinition</span><span class="o">.</span><span class="n">java</span><span class="w">     </span><span class="c1"># 字段定义</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">FieldModule</span><span class="o">.</span><span class="n">java</span><span class="w">         </span><span class="c1"># 字段模块</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">FieldOption</span><span class="o">.</span><span class="n">java</span><span class="w">         </span><span class="c1"># 字段选项值</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">│</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">dto</span><span class="o">/</span><span class="w">                          </span><span class="c1"># 数据传输对象（8 个）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">       </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentDTO</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">       </span><span class="err">├──</span><span class="w"> </span><span class="n">EquipmentTreeNode</span><span class="o">.</span><span class="n">java</span><span class="w">    </span><span class="c1"># 树形节点 DTO</span>
+<span class="w">        </span><span class="err">│</span><span class="w">       </span><span class="err">├──</span><span class="w"> </span><span class="n">ContractDTO</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">       </span><span class="err">├──</span><span class="w"> </span><span class="n">MaintenanceRecordDTO</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">       </span><span class="err">├──</span><span class="w"> </span><span class="n">FieldDefinitionDTO</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">       </span><span class="err">├──</span><span class="w"> </span><span class="n">FieldOptionDTO</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">       </span><span class="err">├──</span><span class="w"> </span><span class="n">PartnerDTO</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span><span class="w">       </span><span class="err">└──</span><span class="w"> </span><span class="n">PartnerContactDTO</span><span class="o">.</span><span class="n">java</span>
+<span class="w">        </span><span class="err">│</span>
+<span class="w">        </span><span class="err">└──</span><span class="w"> </span><span class="n">resources</span><span class="o">/</span>
+<span class="w">            </span><span class="err">├──</span><span class="w"> </span><span class="n">application</span><span class="o">.</span><span class="n">yml</span><span class="w">               </span><span class="c1"># 主配置文件（端口、数据库、文件路径等）</span>
+<span class="w">            </span><span class="err">├──</span><span class="w"> </span><span class="n">mapper</span><span class="o">/</span>
+<span class="w">            </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">EquipmentClosureMapper</span><span class="o">.</span><span class="n">xml</span><span class="w">   </span><span class="c1"># 闭包表自定义 SQL</span>
+<span class="w">            </span><span class="err">└──</span><span class="w"> </span><span class="n">db</span><span class="o">/</span><span class="n">migration</span><span class="o">/</span>
+<span class="w">                </span><span class="err">└──</span><span class="w"> </span><span class="n">V20260329__create_field_option_tables</span><span class="o">.</span><span class="n">sql</span><span class="w">  </span><span class="c1"># 字段库数据库迁移脚本</span>
+</code></pre></div>
+
+<h3 id="后端关键配置-application-yml">后端关键配置（<code>application.yml</code>）</h3>
+<table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>服务端口</td>
+<td><code>8080</code>，接口前缀 <code>/api</code></td>
+</tr>
+<tr>
+<td>数据库地址</td>
+<td><code>localhost:3306/device_management</code></td>
+</tr>
+<tr>
+<td>数据库账号</td>
+<td><code>root</code> / <code>admin</code></td>
+</tr>
+<tr>
+<td>文件上传大小限制</td>
+<td>单文件 10MB，单次请求 20MB</td>
+</tr>
+<tr>
+<td>文件存储目录</td>
+<td><code>C:/Users/admin/Desktop/设备管理/uploads</code></td>
+</tr>
+<tr>
+<td>逻辑删除字段</td>
+<td><code>deleted</code>（0=正常，1=已删除）</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="四-前端目录结构-frontend">四、前端目录结构 <code>frontend/</code></h2>
+<div class="codehilite"><pre><span></span><code><span class="nx">frontend</span><span class="o">/</span>
+<span class="err">├──</span><span class="w"> </span><span class="nx">index</span><span class="p">.</span><span class="nx">html</span><span class="w">              </span><span class="err">#</span><span class="w"> </span><span class="nx">HTML</span><span class="w"> </span><span class="nx">页面入口</span><span class="err">（</span><span class="nx">单页应用挂载点</span><span class="err">）</span>
+<span class="err">├──</span><span class="w"> </span><span class="kn">package</span><span class="p">.</span><span class="nx">json</span><span class="w">            </span><span class="err">#</span><span class="w"> </span><span class="nx">npm</span><span class="w"> </span><span class="nx">依赖配置</span>
+<span class="err">├──</span><span class="w"> </span><span class="nx">vite</span><span class="p">.</span><span class="nx">config</span><span class="p">.</span><span class="nx">js</span><span class="w">          </span><span class="err">#</span><span class="w"> </span><span class="nx">Vite</span><span class="w"> </span><span class="nx">构建与开发服务器配置</span>
+<span class="err">├──</span><span class="w"> </span><span class="nx">dist</span><span class="o">/</span><span class="w">                   </span><span class="err">#</span><span class="w"> </span><span class="nx">构建产物</span><span class="err">（</span><span class="nx">执行</span><span class="w"> </span><span class="nx">npm</span><span class="w"> </span><span class="nx">run</span><span class="w"> </span><span class="nx">build</span><span class="w"> </span><span class="nx">后生成</span><span class="err">，</span><span class="nx">用于生产部署</span><span class="err">）</span>
+<span class="err">└──</span><span class="w"> </span><span class="nx">src</span><span class="o">/</span>
+<span class="w">    </span><span class="err">├──</span><span class="w"> </span><span class="nx">main</span><span class="p">.</span><span class="nx">jsx</span><span class="w">            </span><span class="err">#</span><span class="w"> </span><span class="nx">React</span><span class="w"> </span><span class="nx">应用挂载入口</span>
+<span class="w">    </span><span class="err">├──</span><span class="w"> </span><span class="nx">App</span><span class="p">.</span><span class="nx">jsx</span><span class="w">             </span><span class="err">#</span><span class="w"> </span><span class="nx">路由总配置</span><span class="err">（</span><span class="nx">BrowserRouter</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">所有路由声明</span><span class="err">）</span>
+<span class="w">    </span><span class="err">├──</span><span class="w"> </span><span class="nx">index</span><span class="p">.</span><span class="nx">css</span><span class="w">           </span><span class="err">#</span><span class="w"> </span><span class="nx">全局</span><span class="w"> </span><span class="nx">CSS</span><span class="w"> </span><span class="nx">样式</span>
+<span class="w">    </span><span class="err">│</span>
+<span class="w">    </span><span class="err">├──</span><span class="w"> </span><span class="nx">components</span><span class="o">/</span><span class="w">         </span><span class="err">#</span><span class="w"> </span><span class="nx">公共组件</span>
+<span class="w">    </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="nx">Layout</span><span class="p">.</span><span class="nx">jsx</span><span class="w">      </span><span class="err">#</span><span class="w"> </span><span class="nx">整体布局框架</span><span class="err">（</span><span class="nx">左侧导航栏</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">顶部栏</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">主内容区</span><span class="err">）</span>
+<span class="w">    </span><span class="err">│</span>
+<span class="w">    </span><span class="err">├──</span><span class="w"> </span><span class="kn">api</span><span class="o">/</span><span class="w">                </span><span class="err">#</span><span class="w"> </span><span class="nx">API</span><span class="w"> </span><span class="nx">接口统一封装</span>
+<span class="w">    </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="nx">index</span><span class="p">.</span><span class="nx">js</span><span class="w">        </span><span class="err">#</span><span class="w"> </span><span class="nx">所有模块的接口方法</span><span class="err">（</span><span class="mi">8</span><span class="w"> </span><span class="nx">组</span><span class="w"> </span><span class="nx">API</span><span class="w"> </span><span class="nx">对象</span><span class="err">）</span>
+<span class="w">    </span><span class="err">│</span>
+<span class="w">    </span><span class="err">├──</span><span class="w"> </span><span class="nx">utils</span><span class="o">/</span><span class="w">              </span><span class="err">#</span><span class="w"> </span><span class="nx">工具函数</span>
+<span class="w">    </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">js</span><span class="w">      </span><span class="err">#</span><span class="w"> </span><span class="nx">Axios</span><span class="w"> </span><span class="nx">实例</span><span class="err">（</span><span class="nx">含请求</span><span class="o">/</span><span class="nx">响应拦截器</span><span class="err">）</span>
+<span class="w">    </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="nx">validators</span><span class="p">.</span><span class="nx">js</span><span class="w">   </span><span class="err">#</span><span class="w"> </span><span class="nx">表单校验工具函数</span>
+<span class="w">    </span><span class="err">│</span>
+<span class="w">    </span><span class="err">└──</span><span class="w"> </span><span class="nx">pages</span><span class="o">/</span><span class="w">              </span><span class="err">#</span><span class="w"> </span><span class="nx">页面组件</span><span class="err">（</span><span class="nx">按业务模块划分</span><span class="err">）</span>
+<span class="w">        </span><span class="err">│</span>
+<span class="w">        </span><span class="err">├──</span><span class="w"> </span><span class="nx">Dashboard</span><span class="p">.</span><span class="nx">jsx</span><span class="w">          </span><span class="err">#</span><span class="w"> </span><span class="nx">首页统计看板</span><span class="err">（</span><span class="nx">设备总数</span><span class="err">、</span><span class="nx">检修数等统计卡片</span><span class="err">）</span>
+<span class="w">        </span><span class="err">│</span>
+<span class="w">        </span><span class="err">├──</span><span class="w"> </span><span class="nx">equipment</span><span class="o">/</span><span class="w">             </span><span class="err">#</span><span class="w"> </span><span class="nx">设备管理模块</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">EquipmentList</span><span class="p">.</span><span class="nx">jsx</span><span class="w">          </span><span class="err">#</span><span class="w"> </span><span class="nx">设备清单</span><span class="err">（</span><span class="nx">列表</span><span class="o">/</span><span class="nx">树形视图切换</span><span class="err">，</span><span class="nx">搜索筛选</span><span class="err">）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">EquipmentDetail</span><span class="p">.</span><span class="nx">jsx</span><span class="w">        </span><span class="err">#</span><span class="w"> </span><span class="nx">设备详情</span><span class="err">（</span><span class="nx">含图片</span><span class="err">、</span><span class="nx">技术参数</span><span class="err">、</span><span class="nx">检修历史</span><span class="err">）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">EquipmentForm</span><span class="p">.</span><span class="nx">jsx</span><span class="w">          </span><span class="err">#</span><span class="w"> </span><span class="nx">设备新增</span><span class="o">/</span><span class="nx">编辑表单</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">EquipmentModelList</span><span class="p">.</span><span class="nx">jsx</span><span class="w">     </span><span class="err">#</span><span class="w"> </span><span class="nx">设备型号库管理</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">EquipmentTreeBrowser</span><span class="p">.</span><span class="nx">jsx</span><span class="w">   </span><span class="err">#</span><span class="w"> </span><span class="nx">树形结构浏览器</span><span class="err">（</span><span class="nx">无限层级可视化</span><span class="err">）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="nx">SelectChildEquipmentModal</span><span class="p">.</span><span class="nx">jsx</span><span class="w">  </span><span class="err">#</span><span class="w"> </span><span class="nx">批量选择子设备弹窗</span>
+<span class="w">        </span><span class="err">│</span>
+<span class="w">        </span><span class="err">├──</span><span class="w"> </span><span class="nx">maintenance</span><span class="o">/</span><span class="w">           </span><span class="err">#</span><span class="w"> </span><span class="nx">检修管理模块</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">MaintenanceList</span><span class="p">.</span><span class="nx">jsx</span><span class="w">        </span><span class="err">#</span><span class="w"> </span><span class="nx">检修记录列表</span><span class="err">（</span><span class="nx">搜索</span><span class="o">/</span><span class="nx">筛选</span><span class="o">/</span><span class="nx">分页</span><span class="err">）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">MaintenanceDetail</span><span class="p">.</span><span class="nx">jsx</span><span class="w">      </span><span class="err">#</span><span class="w"> </span><span class="nx">检修记录详情</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="nx">MaintenanceForm</span><span class="p">.</span><span class="nx">jsx</span><span class="w">        </span><span class="err">#</span><span class="w"> </span><span class="nx">检修记录新增</span><span class="o">/</span><span class="nx">编辑表单</span>
+<span class="w">        </span><span class="err">│</span>
+<span class="w">        </span><span class="err">├──</span><span class="w"> </span><span class="nx">contract</span><span class="o">/</span><span class="w">              </span><span class="err">#</span><span class="w"> </span><span class="nx">合同管理模块</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">ContractList</span><span class="p">.</span><span class="nx">jsx</span><span class="w">           </span><span class="err">#</span><span class="w"> </span><span class="nx">合同列表</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">ContractDetail</span><span class="p">.</span><span class="nx">jsx</span><span class="w">         </span><span class="err">#</span><span class="w"> </span><span class="nx">合同详情</span><span class="err">（</span><span class="nx">含附件列表</span><span class="err">）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="nx">ContractForm</span><span class="p">.</span><span class="nx">jsx</span><span class="w">           </span><span class="err">#</span><span class="w"> </span><span class="nx">合同新增</span><span class="o">/</span><span class="nx">编辑表单</span><span class="err">（</span><span class="nx">含条目与附件上传</span><span class="err">）</span>
+<span class="w">        </span><span class="err">│</span>
+<span class="w">        </span><span class="err">├──</span><span class="w"> </span><span class="nx">supplier</span><span class="o">/</span><span class="w">              </span><span class="err">#</span><span class="w"> </span><span class="nx">合作单位模块</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">SupplierList</span><span class="p">.</span><span class="nx">jsx</span><span class="w">           </span><span class="err">#</span><span class="w"> </span><span class="nx">合作单位列表</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="nx">SupplierDetail</span><span class="p">.</span><span class="nx">jsx</span><span class="w">         </span><span class="err">#</span><span class="w"> </span><span class="nx">合作单位详情</span><span class="err">（</span><span class="nx">含联系人列表</span><span class="err">）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="nx">SupplierForm</span><span class="p">.</span><span class="nx">jsx</span><span class="w">           </span><span class="err">#</span><span class="w"> </span><span class="nx">合作单位新增</span><span class="o">/</span><span class="nx">编辑表单</span>
+<span class="w">        </span><span class="err">│</span>
+<span class="w">        </span><span class="err">└──</span><span class="w"> </span><span class="nx">system</span><span class="o">/</span><span class="w">                </span><span class="err">#</span><span class="w"> </span><span class="nx">系统设置模块</span>
+<span class="w">            </span><span class="err">└──</span><span class="w"> </span><span class="nx">FieldManagement</span><span class="p">.</span><span class="nx">jsx</span><span class="w">        </span><span class="err">#</span><span class="w"> </span><span class="nx">动态字段选项管理</span><span class="err">（</span><span class="nx">字段库配置界面</span><span class="err">）</span>
+</code></pre></div>
+
+<h3 id="前端路由表">前端路由表</h3>
+<table>
+<thead>
+<tr>
+<th>路由路径</th>
+<th>对应页面</th>
+<th>功能说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/dashboard</code></td>
+<td>Dashboard</td>
+<td>首页统计看板</td>
+</tr>
+<tr>
+<td><code>/equipment</code></td>
+<td>EquipmentList</td>
+<td>设备清单（列表/树形视图）</td>
+</tr>
+<tr>
+<td><code>/equipment/:id</code></td>
+<td>EquipmentDetail</td>
+<td>设备详情</td>
+</tr>
+<tr>
+<td><code>/equipment-model</code></td>
+<td>EquipmentModelList</td>
+<td>设备型号库</td>
+</tr>
+<tr>
+<td><code>/maintenance</code></td>
+<td>MaintenanceList</td>
+<td>检修记录列表</td>
+</tr>
+<tr>
+<td><code>/maintenance/:id</code></td>
+<td>MaintenanceDetail</td>
+<td>检修记录详情</td>
+</tr>
+<tr>
+<td><code>/supplier</code></td>
+<td>SupplierList</td>
+<td>合作单位列表</td>
+</tr>
+<tr>
+<td><code>/supplier/:id</code></td>
+<td>SupplierDetail</td>
+<td>合作单位详情</td>
+</tr>
+<tr>
+<td><code>/contract</code></td>
+<td>ContractList</td>
+<td>合同列表</td>
+</tr>
+<tr>
+<td><code>/contract/:id</code></td>
+<td>ContractDetail</td>
+<td>合同详情</td>
+</tr>
+<tr>
+<td><code>/system/field-management</code></td>
+<td>FieldManagement</td>
+<td>动态字段选项管理</td>
+</tr>
+</tbody>
+</table>
+<h3 id="前端-API-接口模块">前端 API 接口模块</h3>
+<table>
+<thead>
+<tr>
+<th>接口对象</th>
+<th>功能覆盖</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>equipmentApi</code></td>
+<td>设备增删改查、树形查询、子设备批量关联</td>
+</tr>
+<tr>
+<td><code>maintenanceApi</code></td>
+<td>检修记录增删改查、日志追加</td>
+</tr>
+<tr>
+<td><code>contractApi</code></td>
+<td>合同增删改查、附件重命名</td>
+</tr>
+<tr>
+<td><code>supplierApi</code></td>
+<td>合作单位增删改查</td>
+</tr>
+<tr>
+<td><code>workshopApi</code></td>
+<td>车间增删改查</td>
+</tr>
+<tr>
+<td><code>equipmentModelApi</code></td>
+<td>型号库增删改查、启用/停用</td>
+</tr>
+<tr>
+<td><code>equipmentImageApi</code></td>
+<td>设备图片上传、设置封面、删除</td>
+</tr>
+<tr>
+<td><code>uploadApi</code></td>
+<td>通用文件上传（支持进度回调）</td>
+</tr>
+<tr>
+<td><code>fieldOptionApi</code></td>
+<td>动态字段选项的查询、新增、更新、删除</td>
+</tr>
+<tr>
+<td><code>dashboardApi</code></td>
+<td>首页统计数据</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="五-核心技术亮点">五、核心技术亮点</h2>
+<h3 id="1-设备无限层级树-闭包表方案">1. 设备无限层级树（闭包表方案）</h3>
+<p>采用「<strong>闭包表（Closure Table）</strong>」设计：
+- <code>equipment_closure</code> 表存储所有祖先-后代关系（包括自身到自身）
+- 支持任意深度的设备层级，查询效率高
+- 前端 <code>EquipmentTreeBrowser.jsx</code> 提供可视化树形浏览与操作</p>
+<h3 id="2-动态字段选项系统-字段库">2. 动态字段选项系统（字段库）</h3>
+<p>三级结构设计：<code>FieldModule（模块）→ FieldDefinition（字段）→ FieldOption（选项值）</code>
+- 设备类别、设备状态、数量单位
+- 检修类别、检修状态
+- 合同类型、完成状态</p>
+<p>以上所有下拉选项均可在「系统设置 → 字段管理」中动态维护，无需修改代码重新部署。</p>
+<h3 id="3-合同多级结构">3. 合同多级结构</h3>
+<p><code>Contract + ContractItem + ContractAttachment</code> 三表联动：
+- 支持合同条目明细录入
+- 支持附件文件上传、重命名</p>
+<h3 id="4-Vite-开发代理">4. Vite 开发代理</h3>
+<p>开发环境中，前端（<code>:3000</code>）的 <code>/api</code> 请求自动代理到后端（<code>:8080</code>），实现无感跨域调试。</p>
+<hr />
+<h2 id="六-服务启动指南">六、服务启动指南</h2>
+<h3 id="环境依赖">环境依赖</h3>
+<table>
+<thead>
+<tr>
+<th>依赖项</th>
+<th>版本要求</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JDK</td>
+<td>17+</td>
+<td>后端运行环境</td>
+</tr>
+<tr>
+<td>Maven</td>
+<td>3.6+</td>
+<td>后端构建工具</td>
+</tr>
+<tr>
+<td>Node.js</td>
+<td>16+</td>
+<td>前端运行环境</td>
+</tr>
+<tr>
+<td>npm</td>
+<td>8+</td>
+<td>前端包管理</td>
+</tr>
+<tr>
+<td>MySQL</td>
+<td>8.x</td>
+<td>数据库</td>
+</tr>
+</tbody>
+</table>
+<h3 id="数据库初始化-首次部署">数据库初始化（首次部署）</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1">-- 1. 创建数据库</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">DATABASE</span><span class="w"> </span><span class="n">device_management</span><span class="w"> </span><span class="nb">CHARACTER</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">utf8mb4</span><span class="w"> </span><span class="k">COLLATE</span><span class="w"> </span><span class="n">utf8mb4_unicode_ci</span><span class="p">;</span>
+
+<span class="c1">-- 2. 执行主初始化脚本</span>
+<span class="k">source</span><span class="w"> </span><span class="k">C</span><span class="p">:</span><span class="o">/</span><span class="n">Users</span><span class="o">/</span><span class="k">admin</span><span class="o">/</span><span class="n">Desktop</span><span class="o">/</span><span class="err">设备管理</span><span class="o">/</span><span class="n">device_management</span><span class="p">.</span><span class="k">sql</span>
+</code></pre></div>
+
+<h3 id="方式一-使用-BAT-脚本一键启动-推荐">方式一：使用 BAT 脚本一键启动（推荐）</h3>
+<p>在项目根目录下，分别<strong>双击</strong>或在命令行运行：</p>
+<div class="codehilite"><pre><span></span><code><span class="p">:</span><span class="c1">: 启动后端（新开一个命令行窗口执行）</span>
+start-backend.bat
+
+<span class="p">:</span><span class="c1">: 启动前端（新开另一个命令行窗口执行）</span>
+start-frontend.bat
+</code></pre></div>
+
+<h3 id="方式二-手动命令行启动">方式二：手动命令行启动</h3>
+<h4 id="_11">启动后端</h4>
+<div class="codehilite"><pre><span></span><code><span class="c"># 进入后端目录</span>
+<span class="nb">cd </span><span class="n">C</span><span class="p">:\</span><span class="n">Users</span><span class="p">\</span><span class="n">admin</span><span class="p">\</span><span class="n">Desktop</span><span class="p">\</span><span class="n">设备管理</span><span class="p">\</span><span class="n">backend</span>
+
+<span class="c"># 使用 Maven 启动 Spring Boot（首次运行会自动下载依赖，稍慢）</span>
+<span class="n">mvn</span> <span class="n">spring-boot</span><span class="p">:</span><span class="n">run</span>
+</code></pre></div>
+
+<blockquote>
+<p>启动成功标志：控制台出现 <code>Started DeviceManagementApplication</code> 字样，服务监听 <strong><code>http://localhost:8080</code></strong></p>
+</blockquote>
+<h4 id="_12">启动前端</h4>
+<div class="codehilite"><pre><span></span><code><span class="c"># 进入前端目录</span>
+<span class="nb">cd </span><span class="n">C</span><span class="p">:\</span><span class="n">Users</span><span class="p">\</span><span class="n">admin</span><span class="p">\</span><span class="n">Desktop</span><span class="p">\</span><span class="n">设备管理</span><span class="p">\</span><span class="n">frontend</span>
+
+<span class="c"># 首次运行需安装依赖（后续无需重复）</span>
+<span class="n">npm</span> <span class="n">install</span>
+
+<span class="c"># 启动开发服务器</span>
+<span class="n">npm</span> <span class="n">run</span> <span class="n">dev</span>
+</code></pre></div>
+
+<blockquote>
+<p>启动成功标志：控制台出现 <code>Local: http://localhost:3000/</code> 字样</p>
+</blockquote>
+<h3 id="访问地址">访问地址</h3>
+<table>
+<thead>
+<tr>
+<th>地址</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http://localhost:3000</code></td>
+<td>前端页面（本机访问）</td>
+</tr>
+<tr>
+<td><code>http://[本机IP]:3000</code></td>
+<td>前端页面（局域网访问）</td>
+</tr>
+<tr>
+<td><code>http://localhost:8080/api</code></td>
+<td>后端 API 根地址</td>
+</tr>
+</tbody>
+</table>
+<h3 id="生产环境构建">生产环境构建</h3>
+<div class="codehilite"><pre><span></span><code><span class="c"># 构建前端静态文件（输出到 frontend/dist/ 目录）</span>
+<span class="nb">cd </span><span class="n">C</span><span class="p">:\</span><span class="n">Users</span><span class="p">\</span><span class="n">admin</span><span class="p">\</span><span class="n">Desktop</span><span class="p">\</span><span class="n">设备管理</span><span class="p">\</span><span class="n">frontend</span>
+<span class="n">npm</span> <span class="n">run</span> <span class="n">build</span>
+
+<span class="c"># 构建后端可执行 JAR 包（输出到 backend/target/ 目录）</span>
+<span class="nb">cd </span><span class="n">C</span><span class="p">:\</span><span class="n">Users</span><span class="p">\</span><span class="n">admin</span><span class="p">\</span><span class="n">Desktop</span><span class="p">\</span><span class="n">设备管理</span><span class="p">\</span><span class="n">backend</span>
+<span class="n">mvn</span> <span class="n">clean</span> <span class="n">package</span> <span class="n">-DskipTests</span>
+</code></pre></div>
+
+<h3 id="常见问题排查">常见问题排查</h3>
+<table>
+<thead>
+<tr>
+<th>问题现象</th>
+<th>可能原因</th>
+<th>解决方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>后端启动报数据库连接失败</td>
+<td>MySQL 未启动或账号密码错误</td>
+<td>检查 MySQL 服务，核对 <code>application.yml</code> 中的账号密码</td>
+</tr>
+<tr>
+<td>前端页面空白</td>
+<td>后端未启动或接口报错</td>
+<td>先启动后端，打开浏览器 F12 查看网络请求错误</td>
+</tr>
+<tr>
+<td><code>npm install</code> 报错</td>
+<td>npm 版本过低或网络问题</td>
+<td>升级 npm 或使用 <code>npm install --registry=https://registry.npmmirror.com</code></td>
+</tr>
+<tr>
+<td>端口被占用（8080/3000）</td>
+<td>其他程序占用端口</td>
+<td><code>netstat -ano \| findstr :8080</code> 查找并结束占用进程</td>
+</tr>
+<tr>
+<td>文件上传失败</td>
+<td><code>uploads</code> 目录不存在</td>
+<td>手动创建 <code>C:\Users\admin\Desktop\设备管理\uploads</code> 目录</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="七-目录与模块对应关系速查">七、目录与模块对应关系速查</h2>
+<div class="codehilite"><pre><span></span><code><span class="err">业务功能</span><span class="w">          </span><span class="err">前端页面文件</span><span class="w">                          </span><span class="err">后端控制器</span>
+<span class="err">─────────────────────────────────────────────────────────────────</span>
+<span class="err">设备清单</span><span class="w">     </span><span class="err">→</span><span class="w">   </span><span class="n">pages</span><span class="o">/</span><span class="n">equipment</span><span class="o">/</span><span class="n">EquipmentList</span><span class="o">.</span><span class="n">jsx</span><span class="w">    </span><span class="n">EquipmentController</span>
+<span class="err">设备详情</span><span class="w">     </span><span class="err">→</span><span class="w">   </span><span class="n">pages</span><span class="o">/</span><span class="n">equipment</span><span class="o">/</span><span class="n">EquipmentDetail</span><span class="o">.</span><span class="n">jsx</span><span class="w">  </span><span class="n">EquipmentController</span>
+<span class="err">设备型号库</span><span class="w">   </span><span class="err">→</span><span class="w">   </span><span class="n">pages</span><span class="o">/</span><span class="n">equipment</span><span class="o">/</span><span class="n">EquipmentModelList</span><span class="o">.</span><span class="n">jsx</span><span class="w">  </span><span class="n">EquipmentModelController</span>
+<span class="err">树形浏览</span><span class="w">     </span><span class="err">→</span><span class="w">   </span><span class="n">pages</span><span class="o">/</span><span class="n">equipment</span><span class="o">/</span><span class="n">EquipmentTreeBrowser</span><span class="o">.</span><span class="n">jsx</span><span class="w">  </span><span class="n">EquipmentController</span>
+<span class="err">检修记录</span><span class="w">     </span><span class="err">→</span><span class="w">   </span><span class="n">pages</span><span class="o">/</span><span class="n">maintenance</span><span class="o">/</span><span class="n">MaintenanceList</span><span class="o">.</span><span class="n">jsx</span><span class="w">  </span><span class="n">MaintenanceController</span>
+<span class="err">合同管理</span><span class="w">     </span><span class="err">→</span><span class="w">   </span><span class="n">pages</span><span class="o">/</span><span class="n">contract</span><span class="o">/</span><span class="n">ContractList</span><span class="o">.</span><span class="n">jsx</span><span class="w">       </span><span class="n">ContractController</span>
+<span class="err">合作单位</span><span class="w">     </span><span class="err">→</span><span class="w">   </span><span class="n">pages</span><span class="o">/</span><span class="n">supplier</span><span class="o">/</span><span class="n">SupplierList</span><span class="o">.</span><span class="n">jsx</span><span class="w">        </span><span class="n">SupplierController</span>
+<span class="err">字段管理</span><span class="w">     </span><span class="err">→</span><span class="w">   </span><span class="n">pages</span><span class="o">/</span><span class="n">system</span><span class="o">/</span><span class="n">FieldManagement</span><span class="o">.</span><span class="n">jsx</span><span class="w">       </span><span class="n">FieldOptionController</span>
+<span class="err">首页看板</span><span class="w">     </span><span class="err">→</span><span class="w">   </span><span class="n">pages</span><span class="o">/</span><span class="n">Dashboard</span><span class="o">.</span><span class="n">jsx</span><span class="w">                    </span><span class="n">DashboardController</span>
+<span class="err">文件上传</span><span class="w">     </span><span class="err">→</span><span class="w">   </span><span class="n">api</span><span class="o">/</span><span class="n">index</span><span class="o">.</span><span class="n">js</span><span class="w"> </span><span class="p">(</span><span class="n">uploadApi</span><span class="p">)</span><span class="w">               </span><span class="n">FileController</span>
+</code></pre></div>
+
+<hr />
+<p><em>文档由 WorkBuddy 自动生成 · 2026-04-21</em></p>
+</div>
+
+</body>
+</html>

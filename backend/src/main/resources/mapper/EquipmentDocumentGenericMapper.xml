@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.device.mapper.EquipmentDocumentGenericMapper">
+
+    <resultMap id="BaseResultMap" type="com.device.entity.EquipmentDocumentGeneric">
+        <id column="id" property="id"/>
+        <result column="owner_type" property="ownerType"/>
+        <result column="owner_id" property="ownerId"/>
+        <result column="tag_id" property="tagId"/>
+        <result column="file_name" property="fileName"/>
+        <result column="display_name" property="displayName"/>
+        <result column="file_url" property="fileUrl"/>
+        <result column="file_size" property="fileSize"/>
+        <result column="mime_type" property="mimeType"/>
+        <result column="file_hash" property="fileHash"/>
+        <result column="permission" property="permission"/>
+        <result column="current_version" property="currentVersion"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="remark" property="remark"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="tag_name" property="tagName"/>
+        <result column="tag_color" property="tagColor"/>
+    </resultMap>
+
+    <!-- 全文检索 -->
+    <select id="fulltextSearch" resultMap="BaseResultMap">
+        SELECT d.*, t.tag_name, t.tag_color
+        FROM equipment_document_generic d
+        LEFT JOIN equipment_document_tag t ON t.id = d.tag_id
+        WHERE d.is_deleted = 0
+        <if test="ownerType != null and ownerType != ''">
+            AND d.owner_type = #{ownerType}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND MATCH(d.file_name) AGAINST(#{keyword} IN NATURAL LANGUAGE MODE)
+        </if>
+        ORDER BY d.created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 全文检索计数 -->
+    <select id="fulltextSearchCount" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM equipment_document_generic d
+        WHERE d.is_deleted = 0
+        <if test="ownerType != null and ownerType != ''">
+            AND d.owner_type = #{ownerType}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND MATCH(d.file_name) AGAINST(#{keyword} IN NATURAL LANGUAGE MODE)
+        </if>
+    </select>
+
+</mapper>

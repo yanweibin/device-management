@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.device.mapper.EquipmentMapper">
+
+    <!-- 查询设备树数据（一次SQL返回设备及其子设备数量） -->
+    <select id="selectTreeData" resultType="com.device.entity.Equipment">
+        SELECT
+            e.id,
+            e.code,
+            e.name,
+            e.aliases,
+            e.process_location AS processLocation,
+            e.model,
+            e.category,
+            e.status,
+            e.location,
+            e.manufacturer_id AS manufacturerId,
+            e.parent_id,
+            e.part_type AS partType,
+            e.archive_folder_id AS archiveFolderId,
+            COUNT(child.id) AS childCount
+        FROM equipment e
+        LEFT JOIN equipment child ON child.parent_id = e.id
+        <where>
+            <if test="workshopId != null">
+                AND e.workshop_id = #{workshopId}
+            </if>
+        </where>
+        GROUP BY e.id, e.code, e.name, e.aliases, e.process_location, e.model, e.category, e.status, e.location, e.manufacturer_id, e.parent_id, e.part_type, e.archive_folder_id
+        ORDER BY e.code
+    </select>
+
+</mapper>

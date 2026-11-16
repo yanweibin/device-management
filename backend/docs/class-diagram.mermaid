@@ -1,0 +1,211 @@
+classDiagram
+    direction TB
+
+    class EquipmentModel {
+        +Long id
+        +String code
+        +String name
+        +String spec
+        +String unit
+        +String category
+        +Long manufacturerId
+        +String manufacturerName
+        +String techParams
+        +Integer status
+        +String remark
+        +LocalDateTime createdAt
+        +LocalDateTime updatedAt
+    }
+
+    class EquipmentModelParam {
+        +Long id
+        +Long modelId
+        +String paramKey
+        +String paramValue
+        +String paramType
+        +String unit
+        +String designValue
+        +BigDecimal upperLimit
+        +BigDecimal lowerLimit
+        +Boolean isCritical
+        +String paramGroup
+        +Integer sortOrder
+        +Long templateId
+        +LocalDateTime createdAt
+        +LocalDateTime updatedAt
+    }
+
+    class EquipmentDocumentGeneric {
+        +Long id
+        +String ownerType
+        +Long ownerId
+        +Long tagId
+        +String fileName
+        +String displayName
+        +String fileUrl
+        +Long fileSize
+        +String mimeType
+        +String fileHash
+        +String permission
+        +Integer currentVersion
+        +Integer isDeleted
+        +String remark
+        +String createdBy
+        +LocalDateTime createdAt
+        +LocalDateTime updatedAt
+        +String tagName
+        +String tagColor
+    }
+
+    class EquipmentDocumentGenericVersion {
+        +Long id
+        +Long documentId
+        +Integer versionNum
+        +String fileName
+        +String fileUrl
+        +Long fileSize
+        +String fileHash
+        +String changeNote
+        +String createdBy
+        +LocalDateTime createdAt
+    }
+
+    class EquipmentDocumentGenericLog {
+        +Long id
+        +Long documentId
+        +String action
+        +String detail
+        +String operator
+        +String ipAddress
+        +LocalDateTime createdAt
+    }
+
+    class EquipmentModelSyncLog {
+        +Long id
+        +Long modelId
+        +String syncField
+        +String oldValue
+        +String newValue
+        +Integer equipmentCount
+        +String equipmentIds
+        +String operator
+        +LocalDateTime createdAt
+    }
+
+    class Equipment {
+        +Long id
+        +String code
+        +String name
+        +String category
+        +Long modelId
+        +String model
+        +Long manufacturerId
+        +String quantityUnit
+        +String addSource
+        +Integer status
+    }
+
+    class OverhaulSparePart {
+        +Long id
+        +Long modelId
+        +String name
+        +String unit
+        +String source
+    }
+
+    class EquipmentParamTemplate {
+        +Long id
+        +String category
+        +String standardCategoryCode
+        +String paramKey
+        +String paramType
+        +String unit
+        +Boolean isCritical
+        +String designValue
+        +BigDecimal upperLimit
+        +BigDecimal lowerLimit
+        +String paramGroup
+        +Integer sortOrder
+    }
+
+    class EquipmentParam {
+        +Long id
+        +Long equipmentId
+        +String paramKey
+        +String paramValue
+        +String paramType
+        +String unit
+        +String designValue
+        +Long templateId
+    }
+
+    class EquipmentModelService {
+        +IPage~EquipmentModel~ pageList(EquipmentModelPageQuery)
+        +EquipmentModel getDetail(Long id)
+        +Long saveModel(EquipmentModelDTO dto)
+        +void deleteModel(Long id)
+        +IPage~EquipmentModelReferenceDTO~ listReferences(Long modelId, PageQuery query)
+        +int syncPartsToModelLibrary(List~PartDTO~ parts)
+        +EquipmentModelAnalysisDTO getAnalysis(Long modelId)
+        +void syncToEquipment(Long modelId, EquipmentModelSyncRequest request)
+    }
+
+    class EquipmentModelParamService {
+        +List~EquipmentModelParam~ getParams(Long modelId)
+        +void saveParams(Long modelId, List~EquipmentModelParamDTO~ params)
+        +List~EquipmentModelParam~ initializeFromTemplate(String category)
+    }
+
+    class EquipmentModelAnalysisService {
+        +EquipmentModelAnalysisDTO analyze(Long modelId)
+        +List~EquipmentModelAnalysisDTO~ topNSpareParts(Long modelId, Integer n)
+    }
+
+    class EquipmentModelSyncService {
+        +int syncModelFields(Long modelId, EquipmentModelSyncRequest request)
+        +List~EquipmentModelSyncLog~ getSyncLogs(Long modelId)
+    }
+
+    class GenericDocumentService {
+        +IPage~EquipmentDocumentGeneric~ pageList(GenericDocumentPageQuery query)
+        +EquipmentDocumentGeneric upload(String ownerType, Long ownerId, MultipartFile file, String operator)
+        +EquipmentDocumentGeneric saveVersion(Long documentId, MultipartFile file, String operator)
+        +List~EquipmentDocumentGenericVersion~ getVersions(Long documentId)
+        +void updatePermission(Long documentId, String permission)
+        +void logDownload(Long documentId, String operator, String ip)
+        +void logPreview(Long documentId, String operator, String ip)
+        +IPage~EquipmentDocumentGeneric~ fulltextSearch(String ownerType, String keyword, PageQuery query)
+    }
+
+    class EquipmentService {
+        +EquipmentDTO getDetail(Long id)
+        +void saveWithParams(EquipmentDTO dto)
+        +EquipmentDTO prepareCloneFromModel(Long modelId)
+        +void applyModelParameterDefaults(Long equipmentId, Long modelId)
+        +void syncModelFieldToEquipment(Long modelId, String field, String value, List~Long~ equipmentIds)
+    }
+
+    class FieldOptionValidator {
+        +boolean isValid(String fieldCode, String value)
+        +List~String~ getValidValues(String fieldCode)
+    }
+
+    class ModelCodeGenerator {
+        +String generate(String category)
+    }
+
+    EquipmentModel "1" --> "0..*" EquipmentModelParam : 拥有
+    EquipmentModel "1" --> "0..*" Equipment : 被引用
+    EquipmentModel "1" --> "0..*" OverhaulSparePart : 被引用
+    EquipmentModel "1" --> "0..*" EquipmentDocumentGeneric : 文档 owner
+    Equipment "1" --> "0..*" EquipmentDocumentGeneric : 文档 owner
+    EquipmentDocumentGeneric "1" --> "0..*" EquipmentDocumentGenericVersion : 拥有
+    EquipmentDocumentGeneric "1" --> "0..*" EquipmentDocumentGenericLog : 产生
+    EquipmentModel "1" --> "0..*" EquipmentModelSyncLog : 产生
+    EquipmentModelService ..> EquipmentModelParamService : 调用
+    EquipmentModelService ..> EquipmentService : 调用同步
+    EquipmentService ..> EquipmentModelParamService : 参数继承
+    EquipmentModelParamService ..> EquipmentParamTemplate : 模板加载
+    EquipmentService ..> EquipmentParam : 写入实例参数
+    EquipmentModelService ..> GenericDocumentService : 型号文档
+    EquipmentService ..> GenericDocumentService : 设备文档

@@ -1,0 +1,83 @@
+classDiagram
+    class GROUP_DEFINITIONS {
+        <<const>>
+        +equipment-group: GroupDef
+        +maintenance-group: GroupDef
+        +system-group: GroupDef
+    }
+
+    class GroupDef {
+        +string key
+        +string name
+        +string color
+        +string icon
+    }
+
+    class RouteEntry {
+        +string path
+        +string title
+        +React.ComponentType component
+        +string? group
+    }
+
+    class Tab {
+        +string key
+        +string path
+        +string pattern
+        +string title
+        +React.ComponentType component
+    }
+
+    class DerivedGroup {
+        +string groupKey
+        +GroupDef definition
+        +Tab[] tabs
+        +number tabCount
+    }
+
+    class TabWorkbenchState {
+        +Tab[] tabs
+        +string activeKey
+        +string? expandedGroupKey
+    }
+
+    class UseTabWorkbenchReturn {
+        +Tab[] tabs
+        +string activeKey
+        +string? expandedGroupKey
+        +DerivedGroup[] groups
+        +Tab[] visibleTabs
+        +Tab[] independentTabs
+        +activateTab(key)
+        +openTab(path)
+        +closeTab(key)
+        +closeOtherTabs(key)
+        +closeAllTabs()
+        +closeGroupTabs(groupKey)
+        +closeOtherGroupTabs(tabKey)
+        +toggleGroup(groupKey)
+    }
+
+    class GroupTabBarProps {
+        +DerivedGroup[] groups
+        +string? expandedGroupKey
+        +onToggle(groupKey)
+        +onCloseGroup(groupKey)
+    }
+
+    class TabWorkbenchProps {
+        <<none>>
+    }
+
+    RouteEntry --> GroupDef : group → GROUP_DEFINITIONS.key
+    DerivedGroup --> GroupDef : definition
+    DerivedGroup --> Tab : tabs[]
+    TabWorkbenchState --> Tab : tabs[]
+    UseTabWorkbenchReturn --> DerivedGroup : groups[]
+    UseTabWorkbenchReturn --> Tab : visibleTabs[]
+    UseTabWorkbenchReturn --> Tab : independentTabs[]
+    GroupTabBarProps --> DerivedGroup : groups[]
+
+    note for GroupTabBarProps "groups.length ≤ 1 时返回 null"
+    note for TabWorkbenchState "persisted to sessionStorage"
+    note for RouteEntry "group 字段不序列化，通过 findRoute 动态获取"

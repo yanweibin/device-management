@@ -1,0 +1,91 @@
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+*.class
+*.jar
+*.war
+BOOT-INF/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# 日志
+*.log
+logs/
+
+# 临时文件
+*.tmp
+*.bak
+*.swp
+*~
+*.docx
+*.xlsx
+*.png
+nul
+
+# 上传文件（本地开发）
+uploads/
+
+# SQL 归档（手写脚本，已纳入 Flyway 管理）
+sql-archive/
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 环境变量（本地配置，含敏感密钥）
+.env
+.env.local
+.env.*.local
+
+# WorkBuddy 本地项目数据（含记忆、密钥记录等，严禁提交）
+.workbuddy/
+
+# Python OCR 虚拟环境
+ocr-env/
+
+# Playwright 临时目录
+.playwright-cli/
+
+# 本地测试/调试产物
+lo-test/
+qa-tests/
+render-test/
+test_*.docx
+test_data.json
+test_db_data.docx
+test_fill.docx
+test_final.docx
+test_match.docx
+test_output.docx
+test_output2.docx
+test_v3.docx
+test_wrap.docx
+
+# 探针/诊断临时文件（_ 前缀）
+_*.js
+_*.py
+*_result.txt
+*_check.txt
+equipment_structure.txt
+parent_check.txt
+parent_result.txt
+name_length_result.txt
+db_check_result.txt
+localhost-*.log
+
+# 本地调试探针脚本（含硬编码本地路径）
+count_tables.py
+read_accdb.py
+show_columns.sh
+diagnose.bat
+test-debug.bat
+preview.pid
+generic.yaml
+after-open.yaml

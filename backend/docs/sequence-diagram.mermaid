@@ -1,0 +1,46 @@
+sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant L as EquipmentModelList.jsx
+    participant A as equipmentModelApi
+    participant C as EquipmentModelController
+    participant S as EquipmentModelService
+    participant V as FieldOptionValidator
+    participant P as PartnerService
+    participant PS as EquipmentModelParamService
+    participant T as EquipmentParamTemplateService
+    participant M as EquipmentModelMapper
+    participant PM as EquipmentModelParamMapper
+    participant DB as MySQL
+
+    U->>L: 填写型号信息（category/unit/厂家）
+    L->>A: create(dto)
+    A->>C: POST /equipment-model
+    C->>S: saveModel(dto)
+    S->>V: isValid('equipment_model.category', dto.category)
+    V-->>S: true/false
+    S->>V: isValid('equipment.quantity_unit', dto.unit)
+    V-->>S: true/false
+    alt 校验失败
+        S-->>C: throw ValidationException
+        C-->>A: {code: 400, message: '字段非法'}
+    else 校验通过
+        S->>P: 校验 manufacturerId 存在
+        P-->>S: partner
+        S->>S: generateModelCode(category)
+        S->>M: insert(entity)
+        M->>DB: INSERT equipment_model
+        DB-->>M: id
+        M-->>S: modelId
+        S->>PS: initializeParams(modelId, category)
+        PS->>T: getTemplatesByCategory(category)
+        T-->>PS: List<EquipmentParamTemplate>
+        PS->>PM: batchInsert(params)
+        PM->>DB: INSERT equipment_model_param
+        DB-->>PM: ok
+        PM-->>PS: ok
+        PS-->>S: ok
+        S-->>C: Result.ok(modelId)
+        C-->>A: {code: 200, data: modelId}
+        A-->>L: 刷新列表
+    end
