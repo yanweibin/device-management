@@ -5,12 +5,12 @@ import lombok.Data;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 
 /**
  * 锅炉台账（特种设备管理）。
  * 锅炉类型：水泥窑AQC余热锅炉 / 水泥窑SP卧式余热锅炉。
- * 通过 boiler_inspection_record 建立一对多定期检验记录。
+ * 检验记录已拆分为两个独立模块：外部检验(boiler_external_inspection)、
+ * 内部检验(boiler_internal_inspection)，各自回写本台账对应的到期日字段。
  */
 @Data
 @TableName("boiler")
@@ -67,11 +67,17 @@ public class Boiler {
     /** 责任人 */
     private String responsiblePerson;
 
-    /** 上次定期检验日期 */
-    private LocalDate lastInspectionDate;
+    /** 上次外部检验日期（由外检模块回写） */
+    private LocalDate lastExternalInspectionDate;
 
-    /** 下次定期检验日期 */
-    private LocalDate nextInspectionDate;
+    /** 下次外部检验日期（由外检模块回写，每年） */
+    private LocalDate nextExternalInspectionDate;
+
+    /** 上次内部检验日期（由内检模块回写） */
+    private LocalDate lastInternalInspectionDate;
+
+    /** 下次内部检验日期（由内检模块回写，一般每2年） */
+    private LocalDate nextInternalInspectionDate;
 
     /** 备注 */
     private String remark;
@@ -81,8 +87,4 @@ public class Boiler {
 
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
-
-    /** 定期检验记录（非数据库字段，查询时填充） */
-    @TableField(exist = false)
-    private List<BoilerInspectionRecord> inspectionRecords;
 }

@@ -5,7 +5,7 @@ import {
 } from 'antd'
 import {
   PlusOutlined, ReloadOutlined, ImportOutlined, EditOutlined, DeleteOutlined,
-  SafetyCertificateOutlined, WarningOutlined, ClockCircleOutlined, LinkOutlined, DisconnectOutlined
+  SafetyCertificateOutlined, WarningOutlined, ClockCircleOutlined, LinkOutlined, DisconnectOutlined, EyeOutlined
 } from '@ant-design/icons'
 import { airTankApi } from '../../api/airTank'
 import { safetyValveApi } from '../../api/safetyValve'
@@ -20,6 +20,7 @@ export default function AirTankList() {
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState([])
   const [selectedId, setSelectedId] = useState(null)
+  const [detailOpen, setDetailOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -86,7 +87,9 @@ export default function AirTankList() {
 
   // ---- 台账 CRUD ----
   const openCreateTank = () => { setEditingTank(null); setTankModalOpen(true) }
-  const openEditTank = (t) => { setEditingTank(t); setTankModalOpen(true) }
+  const openEditTank = (t) => { setDetailOpen(false); setEditingTank(t); setTankModalOpen(true) }
+  const openDetail = (t) => { setSelectedId(t.id); setDetailOpen(true) }
+  const closeDetail = () => { setDetailOpen(false) }
 
   const handleSubmitTank = async (values) => {
     try {
@@ -251,6 +254,12 @@ export default function AirTankList() {
         )
       },
     },
+    {
+      title: '操作', key: 'action', width: 80, fixed: 'right',
+      render: (_, t) => (
+        <Button type="link" size="small" icon={<EyeOutlined />} onClick={(e) => { e.stopPropagation(); openDetail(t) }}>详情</Button>
+      ),
+    },
   ]
 
   // ---- 已绑定附件列（安全阀/压力表共用结构） ----
@@ -322,7 +331,7 @@ export default function AirTankList() {
       <Descriptions.Item label="责任人">{selectedTank.responsiblePerson || '—'}</Descriptions.Item>
       <Descriptions.Item label="上次定期检验">{selectedTank.lastInspectionDate || '—'}</Descriptions.Item>
       <Descriptions.Item label="定检周期(年)">{selectedTank.inspectionCycleYears != null ? String(selectedTank.inspectionCycleYears) : '—'}</Descriptions.Item>
-      <Descriptions.Item label="下次定期检验">
+      <Descriptions.Item label="下次定期检验" span={2}>
         {selectedTank.nextPeriodicInspectionDate ? (
           <Space size={4}>
             <span>{selectedTank.nextPeriodicInspectionDate}</span>
@@ -387,94 +396,23 @@ export default function AirTankList() {
         </Row>
       </Card>
 
-      <Row gutter={12}>
-        {/* 左：储气罐台账列表 */}
-        <Col xs={24} lg={10}>
-          <Card size="small" title="储气罐台账" styles={{ body: { padding: 0 } }}>
-            <Table
-              rowKey="id"
-              size="small"
-              columns={tankColumns}
-              dataSource={filtered}
-              loading={loading}
-              pagination={false}
-              scroll={{ x: 860, y: 420 }}
-              onRow={(r) => ({
-                onClick: () => setSelectedId(r.id),
-                style: { cursor: 'pointer', background: r.id === selectedId ? '#e6f4ff' : undefined },
-              })}
-              locale={{ emptyText: <Empty description="暂无储气罐，点击右上角「导入预设数据」或「新增储气罐」" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
-            />
-          </Card>
-        </Col>
-
-        {/* 右：详情 + 安全附件关联 */}
-        <Col xs={24} lg={14}>
-          {selectedTank ? (
-            <Card
-              size="small"
-              title={<Space><SafetyCertificateOutlined />{selectedTank.name}（{selectedTank.deviceNo}）</Space>}
-              extra={
-                <Space>
-                  <Button size="small" icon={<EditOutlined />} onClick={() => openEditTank(selectedTank)}>编辑台账</Button>
-                  <Popconfirm
-                    title={`确定删除「${selectedTank.name}」？其绑定的安全阀/压力表将解除关联（不会被删除）`}
-                    onConfirm={() => handleDeleteTank(selectedTank)}>
-                    <Button size="small" danger icon={<DeleteOutlined />}>删除</Button>
-                  </Popconfirm>
-                </Space>
-              }
-            >
-              <Tabs
-                defaultActiveKey="info"
-                items={[
-                  {
-                    key: 'info',
-                    label: '基本信息',
-                    children: renderTankInfo(),
-                  },
-                  {
-                    key: 'rel',
-                    label: `安全附件关联（${valves.length + gauges.length}）`,
-                    children: (
-                      <div>
-                        <Card type="inner" size="small" title={`安全阀（${valves.length}）`}
-                          extra={<Button size="small" type="primary" icon={<LinkOutlined />} onClick={() => openBind('valve')}>绑定安全阀</Button>}>
-                          <Table
-                            rowKey="id"
-                            size="small"
-                            columns={buildAttachmentColumns('factoryNo')}
-                            dataSource={valves}
-                            pagination={false}
-                            scroll={{ x: 620 }}
-                            locale={{ emptyText: '未绑定安全阀，点击右上角「绑定安全阀」从列表中选择' }}
-                          />
-                        </Card>
-                        <Card type="inner" size="small" title={`压力表（${gauges.length}）`} style={{ marginTop: 12 }}
-                          extra={<Button size="small" type="primary" icon={<LinkOutlined />} onClick={() => openBind('gauge')}>绑定压力表</Button>}>
-                          <Table
-                            rowKey="id"
-                            size="small"
-                            columns={buildAttachmentColumns('gaugeNo')}
-                            dataSource={gauges}
-                            pagination={false}
-                            scroll={{ x: 620 }}
-                            locale={{ emptyText: '未绑定压力表，点击右上角「绑定压力表」从列表中选择' }}
-                          />
-                        </Card>
-                      </div>
-                    ),
-                  },
-                ]}
-              />
-            </Card>
-          ) : (
-            <Card size="small">
-              <Empty description="请在左侧选择储气罐查看详情" />
-            </Card>
-          )}
-        </Col>
-      </Row>
+      {/* 全宽台账列表 */}
+      <Card size="small" title="储气罐台账" styles={{ body: { padding: 0 } }}>
+        <Table
+          rowKey="id"
+          size="small"
+          columns={tankColumns}
+          dataSource={filtered}
+          loading={loading}
+          pagination={{ pageSize: 20, showSizeChanger: false }}
+          scroll={{ x: 1000 }}
+          onRow={(r) => ({
+            onClick: () => openDetail(r),
+            style: { cursor: 'pointer' },
+          })}
+          locale={{ emptyText: <Empty description="暂无储气罐，点击右上角「导入预设数据」或「新增储气罐」" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
+        />
+      </Card>
 
       {/* 台账弹窗 */}
       <Modal
@@ -491,6 +429,71 @@ export default function AirTankList() {
         cancelText="取消"
       >
         <AirTankForm ref={tankFormRef} tank={editingTank} onSubmit={handleSubmitTank} />
+      </Modal>
+
+      {/* 详情弹窗：点击台账条目或「详情」按钮打开，关闭后返回列表；安全附件绑定交互保留 */}
+      <Modal
+        title={<Space><SafetyCertificateOutlined />储气罐详情{selectedTank ? ` · ${selectedTank.name}` : ''}</Space>}
+        open={detailOpen}
+        width={900}
+        centered
+        onCancel={closeDetail}
+        destroyOnHidden
+        footer={[
+          <Button key="edit" icon={<EditOutlined />} onClick={() => selectedTank && openEditTank(selectedTank)}>编辑台账</Button>,
+          <Popconfirm
+            key="del"
+            title={`确定删除「${selectedTank?.name || ''}」？其绑定的安全阀/压力表将解除关联（不会被删除）`}
+            onConfirm={() => { setDetailOpen(false); if (selectedTank) handleDeleteTank(selectedTank) }}>
+            <Button danger icon={<DeleteOutlined />}>删除</Button>
+          </Popconfirm>,
+          <Button key="close" type="primary" onClick={closeDetail}>关闭</Button>,
+        ]}
+      >
+        {selectedTank && (
+          <Tabs
+            defaultActiveKey="info"
+            items={[
+              {
+                key: 'info',
+                label: '基本信息',
+                children: renderTankInfo(),
+              },
+              {
+                key: 'rel',
+                label: `安全附件关联（${valves.length + gauges.length}）`,
+                children: (
+                  <div>
+                    <Card type="inner" size="small" title={`安全阀（${valves.length}）`}
+                      extra={<Button size="small" type="primary" icon={<LinkOutlined />} onClick={() => openBind('valve')}>绑定安全阀</Button>}>
+                      <Table
+                        rowKey="id"
+                        size="small"
+                        columns={buildAttachmentColumns('factoryNo')}
+                        dataSource={valves}
+                        pagination={false}
+                        scroll={{ x: 620 }}
+                        locale={{ emptyText: '未绑定安全阀，点击右上角「绑定安全阀」从列表中选择' }}
+                      />
+                    </Card>
+                    <Card type="inner" size="small" title={`压力表（${gauges.length}）`} style={{ marginTop: 12 }}
+                      extra={<Button size="small" type="primary" icon={<LinkOutlined />} onClick={() => openBind('gauge')}>绑定压力表</Button>}>
+                      <Table
+                        rowKey="id"
+                        size="small"
+                        columns={buildAttachmentColumns('gaugeNo')}
+                        dataSource={gauges}
+                        pagination={false}
+                        scroll={{ x: 620 }}
+                        locale={{ emptyText: '未绑定压力表，点击右上角「绑定压力表」从列表中选择' }}
+                      />
+                    </Card>
+                  </div>
+                ),
+              },
+            ]}
+          />
+        )}
       </Modal>
 
       {/* Excel 导入弹窗 */}

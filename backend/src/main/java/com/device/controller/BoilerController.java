@@ -2,7 +2,6 @@ package com.device.controller;
 
 import com.device.common.Result;
 import com.device.entity.Boiler;
-import com.device.entity.BoilerInspectionRecord;
 import com.device.service.BoilerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -49,27 +48,6 @@ public class BoilerController {
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         boilerService.delete(id);
-        return Result.ok();
-    }
-
-    // ===== 定期检验记录 =====
-
-    @PostMapping("/{id}/records")
-    public Result<Map<String, Long>> addRecord(@PathVariable Long id,
-                                               @RequestBody BoilerInspectionRecord record) {
-        return Result.ok(Map.of("id", boilerService.addRecord(id, record)));
-    }
-
-    @PutMapping("/records/{recordId}")
-    public Result<Void> updateRecord(@PathVariable Long recordId,
-                                     @RequestBody BoilerInspectionRecord record) {
-        boilerService.updateRecord(recordId, record);
-        return Result.ok();
-    }
-
-    @DeleteMapping("/records/{recordId}")
-    public Result<Void> deleteRecord(@PathVariable Long recordId) {
-        boilerService.deleteRecord(recordId);
         return Result.ok();
     }
 }

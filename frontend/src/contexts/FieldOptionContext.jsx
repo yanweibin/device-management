@@ -33,6 +33,7 @@ const FIELD_CODES = [
   'special_equipment.category',
   'special_equipment.boiler_type',
   'special_equipment.boiler_inspection_type',
+  'special_equipment.boiler_internal_nature',
 ]
 
 /** 将 getOptionsBatch 返回的原始数据转为 Cascader 树 */

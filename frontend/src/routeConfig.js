@@ -38,7 +38,9 @@ export const routeRegistry = [
   { path: '/special-equipment/air-tank', title: '储气罐管理', component: lazy(() => import('./pages/special-equipment/AirTankList')), group: 'special-equipment-group' },
   { path: '/special-equipment/safety-valve', title: '安全阀管理', component: lazy(() => import('./pages/special-equipment/SafetyValveList')), group: 'special-equipment-group' },
   { path: '/special-equipment/pressure-gauge', title: '压力表管理', component: lazy(() => import('./pages/special-equipment/PressureGaugeList')), group: 'special-equipment-group' },
-  { path: '/special-equipment/boiler', title: '锅炉管理', component: lazy(() => import('./pages/special-equipment/BoilerList')), group: 'special-equipment-group' },
+  { path: '/special-equipment/boiler', title: '锅炉台账', component: lazy(() => import('./pages/special-equipment/BoilerList')), group: 'special-equipment-group' },
+  { path: '/special-equipment/boiler-external-inspection', title: '锅炉外部检验', component: lazy(() => import('./pages/special-equipment/BoilerExternalInspectionList')), group: 'special-equipment-group' },
+  { path: '/special-equipment/boiler-internal-inspection', title: '锅炉内部检验', component: lazy(() => import('./pages/special-equipment/BoilerInternalInspectionList')), group: 'special-equipment-group' },
   { path: '/special-equipment/inspection-cycle-config', title: '定检周期配置', component: lazy(() => import('./pages/system/InspectionCycleConfigPage')), group: 'special-equipment-group' },
 ]
 

@@ -1,11 +1,11 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import {
   Table, Button, Space, Card, Tag, Input, Select, Modal, message,
-  Row, Col, Statistic, Popconfirm, Tooltip, Empty
+  Row, Col, Statistic, Popconfirm, Tooltip, Empty, Descriptions
 } from 'antd'
 import {
   PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined, ImportOutlined,
-  SearchOutlined, WarningOutlined, ClockCircleOutlined, SafetyCertificateOutlined
+  SearchOutlined, WarningOutlined, ClockCircleOutlined, SafetyCertificateOutlined, EyeOutlined
 } from '@ant-design/icons'
 import { safetyValveApi } from '../../api/safetyValve'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
@@ -21,6 +21,8 @@ export default function SafetyValveList() {
   const [status, setStatus] = useState(undefined)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [detailItem, setDetailItem] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [messageApi, contextHolder] = message.useMessage()
@@ -51,7 +53,9 @@ export default function SafetyValveList() {
   const expiringCount = data.filter(v => getCalibrationStatus(v.nextCalibrationDate).level === 'expiring').length
 
   const openCreate = () => { setEditing(null); setModalOpen(true) }
-  const openEdit = (v) => { setEditing(v); setModalOpen(true) }
+  const openEdit = (v) => { setDetailOpen(false); setEditing(v); setModalOpen(true) }
+  const openDetail = (v) => { setDetailItem(v); setDetailOpen(true) }
+  const closeDetail = () => { setDetailOpen(false); setDetailItem(null) }
 
   const handleSubmit = async (values) => {
     try {
@@ -129,7 +133,8 @@ export default function SafetyValveList() {
     {
       title: '操作', key: 'action', width: 100, fixed: 'right',
       render: (_, v) => (
-        <Space size="small">
+        <Space size="small" onClick={(e) => e.stopPropagation()}>
+          <Tooltip title="详情"><Button type="text" size="small" icon={<EyeOutlined />} onClick={() => openDetail(v)} /></Tooltip>
           <Tooltip title="编辑"><Button type="text" size="small" icon={<EditOutlined />} onClick={() => openEdit(v)} /></Tooltip>
           <Popconfirm title="确定删除该安全阀？" onConfirm={() => handleDelete(v)}>
             <Button type="text" danger size="small" icon={<DeleteOutlined />} />
@@ -190,6 +195,10 @@ export default function SafetyValveList() {
           loading={loading}
           scroll={{ x: 1200 }}
           pagination={{ pageSize: 20, showSizeChanger: false }}
+          onRow={(r) => ({
+            onClick: () => openDetail(r),
+            style: { cursor: 'pointer' },
+          })}
           locale={{ emptyText: <Empty description="暂无安全阀，点击右上角「新增安全阀」开始录入" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
         />
       </Card>
@@ -208,6 +217,46 @@ export default function SafetyValveList() {
         cancelText="取消"
       >
         <SafetyValveForm ref={formRef} valve={editing} onSubmit={handleSubmit} />
+      </Modal>
+
+      {/* 详情弹窗：点击台账条目或「详情」按钮打开，关闭后返回列表 */}
+      <Modal
+        title={<Space><EyeOutlined />安全阀详情{detailItem ? ` · ${detailItem.factoryNo}` : ''}</Space>}
+        open={detailOpen}
+        width={720}
+        centered
+        footer={<Button type="primary" onClick={closeDetail}>关闭</Button>}
+        onCancel={closeDetail}
+        destroyOnHidden
+      >
+        {detailItem && (
+          <Descriptions bordered size="small" column={2} style={{ marginTop: 8 }}>
+            <Descriptions.Item label="出厂编号"><b>{detailItem.factoryNo || '—'}</b></Descriptions.Item>
+            <Descriptions.Item label="规格型号">{detailItem.spec || '—'}</Descriptions.Item>
+            <Descriptions.Item label="公称通径 DN">{detailItem.nominalDiameter || '—'}</Descriptions.Item>
+            <Descriptions.Item label="整定压力">{detailItem.setPressure ? `${detailItem.setPressure} MPa` : '—'}</Descriptions.Item>
+            <Descriptions.Item label="制造单位">{detailItem.manufacturer || '—'}</Descriptions.Item>
+            <Descriptions.Item label="校验/检定单位">{detailItem.calibrationUnit || '—'}</Descriptions.Item>
+            <Descriptions.Item label="本次校验日期">{detailItem.calibrationDate || '—'}</Descriptions.Item>
+            <Descriptions.Item label="校验周期">{detailItem.calibrationCycleMonths ? `${detailItem.calibrationCycleMonths} 月` : '—'}</Descriptions.Item>
+            <Descriptions.Item label="下次校验日期">
+              {detailItem.nextCalibrationDate ? (
+                <Space size={4}>
+                  <span>{detailItem.nextCalibrationDate}</span>
+                  <Tag color={getCalibrationStatus(detailItem.nextCalibrationDate).color} style={{ marginRight: 0 }}>
+                    {getCalibrationStatus(detailItem.nextCalibrationDate).label}
+                  </Tag>
+                </Space>
+              ) : '—'}
+            </Descriptions.Item>
+            <Descriptions.Item label="校验结论">{detailItem.calibrationResult ? (resultMap[detailItem.calibrationResult] || detailItem.calibrationResult) : '—'}</Descriptions.Item>
+            <Descriptions.Item label="使用状态">{detailItem.status ? (statusMap[detailItem.status] || detailItem.status) : '—'}</Descriptions.Item>
+            <Descriptions.Item label="所属储气罐">{detailItem.tankName || <span style={{ color: '#bbb' }}>未绑定</span>}</Descriptions.Item>
+            <Descriptions.Item label="报告编号">{detailItem.reportNo || '—'}</Descriptions.Item>
+            <Descriptions.Item label="证书附件URL">{detailItem.certificateUrl ? <a href={detailItem.certificateUrl} target="_blank" rel="noreferrer">查看附件</a> : '—'}</Descriptions.Item>
+            <Descriptions.Item label="备注" span={2}>{detailItem.remark || '—'}</Descriptions.Item>
+          </Descriptions>
+        )}
       </Modal>
 
       <ImportModal

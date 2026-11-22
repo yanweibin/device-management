@@ -73,7 +73,9 @@ const menuItems = [
       { key: '/special-equipment/air-tank', icon: <ContainerOutlined />, label: '储气罐管理' },
       { key: '/special-equipment/safety-valve', icon: <SafetyCertificateOutlined />, label: '安全阀管理' },
       { key: '/special-equipment/pressure-gauge', icon: <DashboardOutlined />, label: '压力表管理' },
-      { key: '/special-equipment/boiler', icon: <FireOutlined />, label: '锅炉管理' },
+      { key: '/special-equipment/boiler', icon: <FireOutlined />, label: '锅炉台账' },
+      { key: '/special-equipment/boiler-external-inspection', icon: <SafetyCertificateOutlined />, label: '锅炉外部检验' },
+      { key: '/special-equipment/boiler-internal-inspection', icon: <ToolOutlined />, label: '锅炉内部检验' },
       { key: '/special-equipment/inspection-cycle-config', icon: <ScheduleOutlined />, label: '定检周期配置' },
     ]
   },

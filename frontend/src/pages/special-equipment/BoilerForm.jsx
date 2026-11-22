@@ -3,12 +3,12 @@ import { Form, Input, Select, DatePicker, Row, Col } from 'antd'
 import dayjs from 'dayjs'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 
-const DATE_FIELDS = ['manufactureDate', 'registerDate', 'lastInspectionDate', 'nextInspectionDate']
+const DATE_FIELDS = ['manufactureDate', 'registerDate']
 
 /**
  * 锅炉台账表单（新增/编辑共用）。
  * 通过 ref.submit() 触发校验并回传（日期转为 'YYYY-MM-DD' 字符串）。
- * 上次/下次定期检验日期由检验记录自动计算，不在本表单维护。
+ * 外检/内检的上次与下次检验日期由各自的检验模块自动回写，不在本表单维护。
  */
 const BoilerForm = forwardRef(function BoilerForm({ boiler, readOnly, onSubmit }, ref) {
   const [form] = Form.useForm()
@@ -117,16 +117,6 @@ const BoilerForm = forwardRef(function BoilerForm({ boiler, readOnly, onSubmit }
         <Col span={12}>
           <Form.Item name="responsiblePerson" label="责任人">
             <Input />
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item name="lastInspectionDate" label="上次定期检验日期" tooltip="可手动填写；录入定期检验记录后由系统按最新记录自动回写">
-            <DatePicker style={{ width: '100%' }} />
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item name="nextInspectionDate" label="下次定期检验日期" tooltip="可手动填写；录入定期检验记录后由系统自动计算">
-            <DatePicker style={{ width: '100%' }} />
           </Form.Item>
         </Col>
         <Col span={24}>
