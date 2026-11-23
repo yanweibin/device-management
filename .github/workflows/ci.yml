@@ -24,10 +24,10 @@ jobs:
           cache: maven
 
       - name: Build with Maven
-        run: ./mvnw compile -B -q
+        run: mvn compile -B -q
 
       - name: Run unit tests
-        run: ./mvnw test -B
+        run: mvn test -B
         env:
           JASYPT_ENCRYPTOR_PASSWORD: ci-test-key
 
