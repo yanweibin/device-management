@@ -27,7 +27,10 @@ jobs:
         run: mvn compile -B -q
 
       - name: Run unit tests
-        run: mvn test -B
+        # 排除 3 个依赖真实 MySQL 历史数据的校验工具测试（@SpringBootTest）：
+        # 它们是数据迁移后的手工校验脚本，需特定数据状态，不适合 CI 空库环境。
+        # 其余 4 个为纯 Mockito 单元测试，无需数据库。
+        run: mvn test -B -Dtest='!EquipmentModelP0ValidationTest,!EquipmentModelP1ValidationTest,!EquipmentModelP2ValidationTest' -Dsurefire.failIfNoSpecifiedTests=false
         env:
           JASYPT_ENCRYPTOR_PASSWORD: ci-test-key
 
