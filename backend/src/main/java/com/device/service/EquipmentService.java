@@ -45,6 +45,7 @@ public class EquipmentService extends ServiceImpl<EquipmentMapper, Equipment> {
     private final OverhaulSparePartMapper overhaulSparePartMapper;
     private final EquipmentDocumentGenericMapper documentGenericMapper;
     private final EquipmentParamHistoryMapper paramHistoryMapper;
+    private final EquipmentReferenceMapper equipmentReferenceMapper;
     private final OperationLogService operationLogService;
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
@@ -359,10 +360,23 @@ public class EquipmentService extends ServiceImpl<EquipmentMapper, Equipment> {
             childCountMap.merge(sc.getParentId(), 1, Integer::sum);
         }
 
+        // 批量查询通用设备库引用关系，回填引用ID和配件备注
+        Map<Long, EquipmentReference> refMap = new HashMap<>();
+        List<EquipmentReference> refs = equipmentReferenceMapper.selectList(
+                new LambdaQueryWrapper<EquipmentReference>().in(EquipmentReference::getEquipmentId, ids));
+        for (EquipmentReference r : refs) {
+            refMap.put(r.getEquipmentId(), r);
+        }
+
         return list.stream().map(e -> {
             EquipmentDTO dto = new EquipmentDTO();
             copyProperties(e, dto);
             dto.setChildCount(childCountMap.getOrDefault(e.getId(), 0));
+            EquipmentReference ref = refMap.get(e.getId());
+            if (ref != null) {
+                dto.setReferenceId(ref.getId());
+                dto.setReferenceRemark(ref.getRemark());
+            }
             return dto;
         }).collect(Collectors.toList());
     }

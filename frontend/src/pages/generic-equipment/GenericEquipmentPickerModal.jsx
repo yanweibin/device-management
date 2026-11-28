@@ -17,6 +17,8 @@ export default function GenericEquipmentPickerModal({ open, onCancel, onConfirm 
   const [loading, setLoading] = useState(false)
   const [dataSource, setDataSource] = useState([])
   const [selectedRowKeys, setSelectedRowKeys] = useState([])
+  // 配件备注：{ 通用设备ID: 备注文本 }，仅选中行可填写，随确认一并提交
+  const [remarks, setRemarks] = useState({})
   const [keyword, setKeyword] = useState('')
   const [category, setCategory] = useState(undefined)
 
@@ -71,6 +73,7 @@ export default function GenericEquipmentPickerModal({ open, onCancel, onConfirm 
   useEffect(() => {
     if (open) {
       setSelectedRowKeys([])
+      setRemarks({})
       setKeyword('')
       setCategory(undefined)
       setRecommendations([])
@@ -157,6 +160,20 @@ export default function GenericEquipmentPickerModal({ open, onCancel, onConfirm 
         const labelMap = { active: '在用', archived: '已归档' }
         return <Tag color={colorMap[text] || 'default'}>{labelMap[text] || text}</Tag>
       }
+    },
+    {
+      title: '配件备注（选填）',
+      key: 'remark',
+      width: 190,
+      render: (_, record) => selectedRowKeys.includes(record.id) ? (
+        <Input
+          size="small"
+          placeholder="如：用于活动端"
+          maxLength={200}
+          value={remarks[record.id] || ''}
+          onChange={e => setRemarks(prev => ({ ...prev, [record.id]: e.target.value }))}
+        />
+      ) : <Text type="secondary" style={{ fontSize: 12 }}>勾选后填写</Text>
     }
   ]
 
@@ -165,7 +182,11 @@ export default function GenericEquipmentPickerModal({ open, onCancel, onConfirm 
       message.warning('请至少选择一个通用设备')
       return
     }
-    onConfirm(selectedRowKeys)
+    // 新格式：携带每个配件的可选备注
+    onConfirm(selectedRowKeys.map(id => ({
+      genericId: id,
+      remark: (remarks[id] || '').trim() || null
+    })))
   }
 
   const rowSelection = {
@@ -181,7 +202,7 @@ export default function GenericEquipmentPickerModal({ open, onCancel, onConfirm 
       onOk={handleConfirm}
       okText={`确认选取 (${selectedRowKeys.length})`}
       cancelText="取消"
-      width={900}
+      width={1100}
       destroyOnHidden
     >
       {/* 搜索栏 */}

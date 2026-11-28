@@ -34,17 +34,28 @@ public class EquipmentReferenceService extends ServiceImpl<EquipmentReferenceMap
     private final EquipmentParamMapper equipmentParamMapper;
 
     /**
+     * 批量创建引用项：通用设备ID + 可选配件备注
+     */
+    @lombok.Data
+    public static class ReferenceItem {
+        private Long genericId;
+        /** 配件备注（用途/使用位置），可空 */
+        private String remark;
+    }
+
+    /**
      * 批量创建引用关系
      * 将通用设备的信息复制为产线设备的子设备，并建立引用关系
      *
      * @param parentEquipmentId 父产线设备ID
-     * @param genericEquipmentIds 通用设备ID列表
+     * @param items 引用项列表（通用设备ID + 可选配件备注）
      */
     @Transactional
-    public void batchCreate(Long parentEquipmentId, List<Long> genericEquipmentIds) {
-        log.info("批量创建引用: parentEquipmentId={}, genericIds={}", parentEquipmentId, genericEquipmentIds);
+    public void batchCreate(Long parentEquipmentId, List<ReferenceItem> items) {
+        log.info("批量创建引用: parentEquipmentId={}, count={}", parentEquipmentId, items.size());
 
-        for (Long genericId : genericEquipmentIds) {
+        for (ReferenceItem item : items) {
+            Long genericId = item.getGenericId();
             // 1. 查询通用设备
             GenericEquipment generic = genericEquipmentMapper.selectById(genericId);
             if (generic == null) {
@@ -108,6 +119,7 @@ public class EquipmentReferenceService extends ServiceImpl<EquipmentReferenceMap
             ref.setEquipmentId(equipment.getId());
             ref.setReferenceType("sub_component");
             ref.setIsPrimary(1);
+            ref.setRemark(StringUtils.hasText(item.getRemark()) ? item.getRemark().trim() : null);
             save(ref);
             log.debug("创建引用关系: genericEquipmentId={}, equipmentId={}", genericId, equipment.getId());
         }
@@ -125,6 +137,23 @@ public class EquipmentReferenceService extends ServiceImpl<EquipmentReferenceMap
      */
     public List<Map<String, Object>> getByEquipmentId(Long equipmentId) {
         return equipmentReferenceMapper.selectByEquipmentId(equipmentId);
+    }
+
+    /**
+     * 更新引用关系的配件备注（可修改、可清空）
+     */
+    @Transactional
+    public void updateRemark(Long referenceId, String remark) {
+        EquipmentReference ref = getById(referenceId);
+        if (ref == null) {
+            throw new IllegalArgumentException("引用关系不存在: " + referenceId);
+        }
+        String value = StringUtils.hasText(remark) ? remark.trim() : null;
+        // 用 LambdaUpdateWrapper 确保清空（set null）也能落库，updateById 会忽略 null
+        update(new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<EquipmentReference>()
+                .eq(EquipmentReference::getId, referenceId)
+                .set(EquipmentReference::getRemark, value));
+        log.info("更新引用备注: id={}, remark={}", referenceId, value);
     }
 
     /**

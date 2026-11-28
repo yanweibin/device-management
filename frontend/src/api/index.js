@@ -200,5 +200,6 @@ export const equipmentReferenceApi = {
   batchCreate: (data) => request.post('/equipment-references/batch-create', data),
   getByGeneric: (id) => request.get(`/equipment-references/by-generic/${id}`),
   getByEquipment: (id) => request.get(`/equipment-references/by-equipment/${id}`),
+  updateRemark: (id, remark) => request.put(`/equipment-references/${id}/remark`, { remark }),
   remove: (id) => request.delete(`/equipment-references/${id}`),
 }

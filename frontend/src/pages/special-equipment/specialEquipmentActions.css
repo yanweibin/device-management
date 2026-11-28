@@ -1,0 +1,92 @@
+/* 特种设备统一图标操作入口样式。
+ * 作用域：仅被 special-equipment/ActionIcon.jsx 引入，随组件按需加载，不影响其他页面。
+ * token 定义在按钮自身而非 :root，避免污染全局。 */
+
+.se-act-btn {
+  --se-ink: #334155;
+  --se-accent: #0e7490;
+  --se-accent-bg: #ecfeff;
+  --se-danger: #dc2626;
+  --se-danger-strong: #b91c1c;
+  --se-danger-bg: #fee2e2;
+  --se-disabled: #cbd5e1;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.se-act-btn .anticon {
+  display: block;
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* 详情 / 修改：墨色底，悬停仪表青蓝 */
+.se-act-default {
+  color: var(--se-ink);
+}
+.se-act-default:hover:not(:disabled),
+.se-act-default:focus-visible:not(:disabled) {
+  background: var(--se-accent-bg);
+  color: var(--se-accent);
+}
+
+/* 主键操作（保留给需要强调的入口） */
+.se-act-primary {
+  color: var(--se-accent);
+}
+.se-act-primary:hover:not(:disabled),
+.se-act-primary:focus-visible:not(:disabled) {
+  background: var(--se-accent-bg);
+}
+
+/* 删除 / 解绑：默认可辨红，悬停加深警示，防误触 */
+.se-act-danger {
+  color: var(--se-danger);
+}
+.se-act-danger:hover:not(:disabled),
+.se-act-danger:focus-visible:not(:disabled) {
+  background: var(--se-danger-bg);
+  color: var(--se-danger-strong);
+}
+
+/* 激活态：如批量删除已选中目标时 */
+.se-act-btn.se-act-active {
+  border-color: var(--se-accent);
+  background: var(--se-accent-bg);
+  color: var(--se-accent);
+}
+
+/* 禁用态：权限或条件不满足 */
+.se-act-btn:disabled {
+  color: var(--se-disabled);
+  background: transparent;
+  border-color: transparent;
+  cursor: not-allowed;
+}
+
+/* 键盘焦点可见 */
+.se-act-btn:focus-visible {
+  outline: 2px solid var(--se-accent);
+  outline-offset: 1px;
+}
+
+/* 尊重减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .se-act-btn {
+    transition: none;
+  }
+}

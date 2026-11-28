@@ -17,7 +17,7 @@ public interface EquipmentReferenceMapper extends BaseMapper<EquipmentReference>
      * 返回引用记录 + 产线设备信息 + 车间名称
      */
     @Select("SELECT er.id AS reference_id, e.id AS equipment_id, e.name AS equipment_name, " +
-            "e.code AS equipment_code, e.location, w.name AS workshop_name " +
+            "e.code AS equipment_code, e.location, w.name AS workshop_name, er.remark " +
             "FROM equipment_reference er " +
             "JOIN equipment e ON er.equipment_id = e.id " +
             "LEFT JOIN workshop w ON e.workshop_id = w.id " +
@@ -28,7 +28,7 @@ public interface EquipmentReferenceMapper extends BaseMapper<EquipmentReference>
      * 查询某产线设备引用了哪些通用设备
      * 返回引用记录 + 通用设备信息
      */
-    @Select("SELECT er.id AS reference_id, er.reference_type, er.is_primary, " +
+    @Select("SELECT er.id AS reference_id, er.reference_type, er.is_primary, er.remark, " +
             "ge.id AS generic_equipment_id, ge.code AS generic_equipment_code, " +
             "ge.name AS generic_equipment_name, ge.model AS generic_equipment_model, " +
             "ge.spec AS generic_equipment_spec, ge.category AS generic_equipment_category " +

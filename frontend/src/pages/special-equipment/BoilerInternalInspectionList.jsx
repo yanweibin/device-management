@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   Table, Button, Space, Card, Tag, Input, Modal, message,
-  Row, Col, Statistic, Popconfirm, Empty, Select, Form, DatePicker, InputNumber, Tooltip, Descriptions, Tabs
+  Row, Col, Statistic, Popconfirm, Empty, Select, Form, DatePicker, InputNumber, Descriptions, Tabs
 } from 'antd'
 import {
   PlusOutlined, EditOutlined, DeleteOutlined,
@@ -12,6 +12,8 @@ import { boilerApi } from '../../api/boiler'
 import { boilerInternalInspectionApi } from '../../api/boilerInternalInspection'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 import { getCalibrationStatus, WARN_DAYS } from '../../utils/specialEquipment'
+import BoilerForm from './BoilerForm'
+import { ActionIcon, ConfirmActionIcon } from './ActionIcon'
 import dayjs from 'dayjs'
 
 /**
@@ -32,6 +34,12 @@ export default function BoilerInternalInspectionList() {
   const [recordLoading, setRecordLoading] = useState(false)
   const [natureFilter, setNatureFilter] = useState(undefined)
   const [submitting, setSubmitting] = useState(false)
+  const [selectedRowKeys, setSelectedRowKeys] = useState([])
+  const [batchDeleting, setBatchDeleting] = useState(false)
+  const [boilerModalOpen, setBoilerModalOpen] = useState(false)
+  const [editingBoiler, setEditingBoiler] = useState(null)
+  const [boilerSubmitting, setBoilerSubmitting] = useState(false)
+  const boilerFormRef = useRef()
 
   const [recordModalOpen, setRecordModalOpen] = useState(false)
   const [editingRecord, setEditingRecord] = useState(null)
@@ -82,6 +90,54 @@ export default function BoilerInternalInspectionList() {
 
   const openDetail = (b) => { setSelectedId(b.id); setDetailOpen(true) }
   const closeDetail = () => { setDetailOpen(false) }
+
+  // 本页首页列表为锅炉台账，操作作用于锅炉档案；检验记录仍在详情弹窗内管理
+  const openCreateBoiler = () => { setEditingBoiler(null); setBoilerModalOpen(true) }
+  const openEditBoiler = (b) => { setEditingBoiler(b); setBoilerModalOpen(true) }
+
+  const handleSubmitBoiler = async (values) => {
+    try {
+      setBoilerSubmitting(true)
+      if (editingBoiler) {
+        await boilerApi.update(editingBoiler.id, values)
+        messageApi.success('锅炉档案更新成功')
+      } else {
+        await boilerApi.create(values)
+        messageApi.success('锅炉档案新增成功')
+      }
+      setBoilerModalOpen(false)
+      loadBoilers()
+    } catch (e) {
+      messageApi.error(`保存失败：${e?.response?.data?.message || e?.message || '未知错误'}`)
+    } finally {
+      setBoilerSubmitting(false)
+    }
+  }
+
+  const handleDeleteBoiler = async (b) => {
+    try {
+      await boilerApi.remove(b.id)
+      messageApi.success('锅炉已删除')
+      if (selectedId === b.id) setSelectedId(null)
+      loadBoilers()
+    } catch (e) {
+      messageApi.error(`删除失败：${e?.response?.data?.message || e?.message || '未知错误'}`)
+    }
+  }
+
+  const handleBatchDelete = async () => {
+    if (!selectedRowKeys.length) return
+    setBatchDeleting(true)
+    const results = await Promise.allSettled(selectedRowKeys.map(id => boilerApi.remove(id)))
+    const ok = results.filter(r => r.status === 'fulfilled').length
+    const fail = results.length - ok
+    setBatchDeleting(false)
+    setSelectedRowKeys([])
+    if (selectedRowKeys.includes(selectedId)) setSelectedId(null)
+    if (fail === 0) messageApi.success(`已删除 ${ok} 台锅炉`)
+    else messageApi.warning(`已删除 ${ok} 台，失败 ${fail} 台`)
+    loadBoilers()
+  }
 
   // 从锅炉台账带 ?boilerId= 跳转进来时，自动打开该锅炉的详情
   const autoOpenedRef = useRef(false)
@@ -154,6 +210,7 @@ export default function BoilerInternalInspectionList() {
 
   const boilerColumns = [
     { title: '设备编号', dataIndex: 'deviceNo', width: 110, render: (v) => <b>{v || '—'}</b> },
+    { title: '使用登记证编号', dataIndex: 'registerNo', width: 150, render: (v) => v || '—' },
     { title: '名称', dataIndex: 'name', width: 130, render: (v) => v || '—' },
     {
       title: '下次内检', key: 'nextInt', width: 140,
@@ -168,9 +225,15 @@ export default function BoilerInternalInspectionList() {
       },
     },
     {
-      title: '操作', key: 'action', width: 80, fixed: 'right',
+      title: '操作', key: 'action', width: 128, fixed: 'right',
       render: (_, b) => (
-        <Button type="link" size="small" icon={<EyeOutlined />} onClick={(e) => { e.stopPropagation(); openDetail(b) }}>详情</Button>
+        <Space size={2} onClick={(e) => e.stopPropagation()}>
+          <ActionIcon icon={<EyeOutlined />} label="查看详情" onClick={() => openDetail(b)} />
+          <ActionIcon icon={<EditOutlined />} label="修改锅炉档案" onClick={() => openEditBoiler(b)} />
+          <ConfirmActionIcon icon={<DeleteOutlined />} label="删除锅炉"
+            title={`确定删除「${b.name || b.deviceNo}」？其外检/内检记录将一并删除`}
+            onConfirm={() => handleDeleteBoiler(b)} />
+        </Space>
       ),
     },
   ]
@@ -219,13 +282,12 @@ export default function BoilerInternalInspectionList() {
     { title: '报告附件', dataIndex: 'reportUrl', width: 80, render: (v) => v ? <a href={v} target="_blank" rel="noreferrer"><FileTextOutlined /> 查看</a> : '—' },
     { title: '下次内检', dataIndex: 'nextInspectionDate', width: 105, render: (v) => v || '—' },
     {
-      title: '操作', key: 'action', width: 90, fixed: 'right',
+      title: '操作', key: 'action', width: 72, fixed: 'right',
       render: (_, r) => (
-        <Space size="small">
-          <Tooltip title="编辑"><Button type="text" size="small" icon={<EditOutlined />} onClick={() => openEditRecord(r)} /></Tooltip>
-          <Popconfirm title="确定删除该内检记录？" onConfirm={() => handleDeleteRecord(r)}>
-            <Button type="text" danger size="small" icon={<DeleteOutlined />} />
-          </Popconfirm>
+        <Space size={2}>
+          <ActionIcon icon={<EditOutlined />} label="修改内检记录" onClick={() => openEditRecord(r)} />
+          <ConfirmActionIcon icon={<DeleteOutlined />} label="删除内检记录"
+            title="确定删除该内检记录？" onConfirm={() => handleDeleteRecord(r)} />
         </Space>
       ),
     },
@@ -248,15 +310,35 @@ export default function BoilerInternalInspectionList() {
 
       {/* 全宽锅炉台账列表 */}
       <Card size="small" title="锅炉台账 · 内部检验" styles={{ body: { padding: 0 } }}>
-        <div style={{ padding: 12 }}>
+        <div style={{ padding: 12, display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
           <Input.Search placeholder="搜索设备编号 / 名称" allowClear style={{ width: 280 }}
             value={keyword} onChange={(e) => setKeyword(e.target.value)} onSearch={() => {}} />
+          <Space>
+            <Popconfirm
+              title={`确定删除选中的 ${selectedRowKeys.length} 台锅炉？其外检/内检记录将一并删除`}
+              onConfirm={handleBatchDelete}
+              disabled={selectedRowKeys.length === 0}
+            >
+              <Button danger icon={<DeleteOutlined />} disabled={selectedRowKeys.length === 0} loading={batchDeleting}
+                aria-label={`批量删除选中的 ${selectedRowKeys.length} 台锅炉`}>
+                批量删除{selectedRowKeys.length ? `（${selectedRowKeys.length}）` : ''}
+              </Button>
+            </Popconfirm>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateBoiler}>新增锅炉</Button>
+          </Space>
         </div>
         <Table
           rowKey="id" size="small" columns={boilerColumns} dataSource={boilers}
-          loading={loading} pagination={{ pageSize: 20, showSizeChanger: false }} scroll={{ x: 800 }}
-          onRow={(r) => ({ onClick: () => openDetail(r), style: { cursor: 'pointer' } })}
-          locale={{ emptyText: <Empty description="暂无锅炉，请先在锅炉台账录入" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
+          loading={loading} pagination={{ pageSize: 20, showSizeChanger: false }} scroll={{ x: 1050 }}
+          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          onRow={(r) => ({
+            onClick: (e) => {
+              if (e.target.closest('.ant-table-selection-column')) return
+              openDetail(r)
+            },
+            style: { cursor: 'pointer' },
+          })}
+          locale={{ emptyText: <Empty description="暂无锅炉，点击右上角「新增锅炉」录入" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
         />
       </Card>
 
@@ -367,6 +449,23 @@ export default function BoilerInternalInspectionList() {
             </Col>
           </Row>
         </Form>
+      </Modal>
+
+      {/* 锅炉档案新增/修改弹窗：本页操作列作用于锅炉档案 */}
+      <Modal
+        title={editingBoiler ? '修改锅炉档案' : '新增锅炉'}
+        open={boilerModalOpen}
+        width={720}
+        centered
+        destroyOnHidden
+        maskClosable={false}
+        confirmLoading={boilerSubmitting}
+        onOk={() => boilerFormRef.current?.submit()}
+        onCancel={() => setBoilerModalOpen(false)}
+        okText={editingBoiler ? '保存修改' : '创建'}
+        cancelText="取消"
+      >
+        <BoilerForm ref={boilerFormRef} boiler={editingBoiler} onSubmit={handleSubmitBoiler} />
       </Modal>
 
       {contextHolder}

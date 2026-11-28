@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import {
   Table, Button, Space, Card, Tag, Input, Modal, message,
-  Row, Col, Descriptions, Statistic, Popconfirm, Tabs, Empty, Tooltip
+  Row, Col, Descriptions, Statistic, Popconfirm, Tabs, Empty
 } from 'antd'
 import {
   PlusOutlined, ReloadOutlined, ImportOutlined, EditOutlined, DeleteOutlined,
@@ -12,6 +12,7 @@ import { safetyValveApi } from '../../api/safetyValve'
 import { pressureGaugeApi } from '../../api/pressureGauge'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 import AirTankForm from './AirTankForm'
+import { ActionIcon, ConfirmActionIcon } from './ActionIcon'
 import ImportModal from './ImportModal'
 import { getCalibrationStatus, WARN_DAYS } from '../../utils/specialEquipment'
 
@@ -23,6 +24,8 @@ export default function AirTankList() {
   const [detailOpen, setDetailOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [selectedRowKeys, setSelectedRowKeys] = useState([])
+  const [batchDeleting, setBatchDeleting] = useState(false)
 
   // 台账弹窗
   const [tankModalOpen, setTankModalOpen] = useState(false)
@@ -121,6 +124,20 @@ export default function AirTankList() {
     }
   }
 
+  const handleBatchDelete = async () => {
+    if (!selectedRowKeys.length) return
+    setBatchDeleting(true)
+    const results = await Promise.allSettled(selectedRowKeys.map(id => airTankApi.remove(id)))
+    const ok = results.filter(r => r.status === 'fulfilled').length
+    const fail = results.length - ok
+    setBatchDeleting(false)
+    setSelectedRowKeys([])
+    if (selectedRowKeys.includes(selectedId)) setSelectedId(null)
+    if (fail === 0) messageApi.success(`已删除 ${ok} 台储气罐`)
+    else messageApi.warning(`已删除 ${ok} 台，失败 ${fail} 台`)
+    loadData()
+  }
+
   // ---- 绑定 / 解绑 ----
   const openBind = async (type) => {
     setBindType(type)
@@ -212,6 +229,7 @@ export default function AirTankList() {
   // ---- 左列表列 ----
   const tankColumns = [
     { title: '设备编号', dataIndex: 'deviceNo', width: 100, render: (v) => <b>{v || '—'}</b> },
+    { title: '使用登记证编号', dataIndex: 'registerNo', width: 150, render: (v) => v || '—' },
     { title: '名称', dataIndex: 'name', width: 100, render: (v) => v || '—' },
     { title: '规格型号', dataIndex: 'model', width: 100, render: (v) => v || '—' },
     { title: '设计压力', dataIndex: 'designPressure', width: 80, render: (v) => v ? `${v} MPa` : '—' },
@@ -255,9 +273,15 @@ export default function AirTankList() {
       },
     },
     {
-      title: '操作', key: 'action', width: 80, fixed: 'right',
+      title: '操作', key: 'action', width: 128, fixed: 'right',
       render: (_, t) => (
-        <Button type="link" size="small" icon={<EyeOutlined />} onClick={(e) => { e.stopPropagation(); openDetail(t) }}>详情</Button>
+        <Space size={2} onClick={(e) => e.stopPropagation()}>
+          <ActionIcon icon={<EyeOutlined />} label="查看详情" onClick={() => openDetail(t)} />
+          <ActionIcon icon={<EditOutlined />} label="修改台账" onClick={() => openEditTank(t)} />
+          <ConfirmActionIcon icon={<DeleteOutlined />} label="删除储气罐"
+            title={`确定删除「${t.name || t.deviceNo}」？其绑定的安全阀/压力表将解除关联（不会被删除）`}
+            onConfirm={() => handleDeleteTank(t)} />
+        </Space>
       ),
     },
   ]
@@ -284,11 +308,11 @@ export default function AirTankList() {
       render: (v) => v ? <Tag color={v === '合格' ? 'green' : (v === '报废' ? 'default' : 'orange')}>{resultMap[v] || v}</Tag> : '—',
     },
     {
-      title: '操作', key: 'action', width: 90, fixed: 'right',
+      title: '操作', key: 'action', width: 72, fixed: 'right',
       render: (_, a) => (
-        <Popconfirm title="确定解除该绑定关系？" onConfirm={() => handleUnbind(noField === 'factoryNo' ? 'valve' : 'gauge', a.id)}>
-          <Button type="text" danger size="small" icon={<DisconnectOutlined />}>解除</Button>
-        </Popconfirm>
+        <ConfirmActionIcon icon={<DisconnectOutlined />} label="解除绑定"
+          title="确定解除该绑定关系？"
+          onConfirm={() => handleUnbind(noField === 'factoryNo' ? 'valve' : 'gauge', a.id)} />
       ),
     },
   ]
@@ -390,6 +414,16 @@ export default function AirTankList() {
               <Button icon={<ReloadOutlined />} onClick={loadData}>刷新</Button>
               <Button icon={<ImportOutlined />} onClick={handleImportPreset} loading={submitting}>导入预设数据</Button>
               <Button icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>Excel 导入</Button>
+              <Popconfirm
+                title={`确定删除选中的 ${selectedRowKeys.length} 台储气罐？其绑定的安全阀/压力表将解除关联`}
+                onConfirm={handleBatchDelete}
+                disabled={selectedRowKeys.length === 0}
+              >
+                <Button danger icon={<DeleteOutlined />} disabled={selectedRowKeys.length === 0} loading={batchDeleting}
+                  aria-label={`批量删除选中的 ${selectedRowKeys.length} 台储气罐`}>
+                  批量删除{selectedRowKeys.length ? `（${selectedRowKeys.length}）` : ''}
+                </Button>
+              </Popconfirm>
               <Button type="primary" icon={<PlusOutlined />} onClick={openCreateTank}>新增储气罐</Button>
             </Space>
           </Col>
@@ -404,10 +438,14 @@ export default function AirTankList() {
           columns={tankColumns}
           dataSource={filtered}
           loading={loading}
+          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
           pagination={{ pageSize: 20, showSizeChanger: false }}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 1100 }}
           onRow={(r) => ({
-            onClick: () => openDetail(r),
+            onClick: (e) => {
+              if (e.target.closest('.ant-table-selection-column')) return
+              openDetail(r)
+            },
             style: { cursor: 'pointer' },
           })}
           locale={{ emptyText: <Empty description="暂无储气罐，点击右上角「导入预设数据」或「新增储气罐」" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
@@ -440,13 +478,13 @@ export default function AirTankList() {
         onCancel={closeDetail}
         destroyOnHidden
         footer={[
-          <Button key="edit" icon={<EditOutlined />} onClick={() => selectedTank && openEditTank(selectedTank)}>编辑台账</Button>,
-          <Popconfirm
-            key="del"
-            title={`确定删除「${selectedTank?.name || ''}」？其绑定的安全阀/压力表将解除关联（不会被删除）`}
-            onConfirm={() => { setDetailOpen(false); if (selectedTank) handleDeleteTank(selectedTank) }}>
-            <Button danger icon={<DeleteOutlined />}>删除</Button>
-          </Popconfirm>,
+          <span key="edit"><ActionIcon icon={<EditOutlined />} label="修改台账"
+            disabled={!selectedTank} onClick={() => selectedTank && openEditTank(selectedTank)} /></span>,
+          <span key="del">
+            <ConfirmActionIcon icon={<DeleteOutlined />} label="删除储气罐" disabled={!selectedTank}
+              title={`确定删除「${selectedTank?.name || ''}」？其绑定的安全阀/压力表将解除关联（不会被删除）`}
+              onConfirm={() => { setDetailOpen(false); if (selectedTank) handleDeleteTank(selectedTank) }} />
+          </span>,
           <Button key="close" type="primary" onClick={closeDetail}>关闭</Button>,
         ]}
       >

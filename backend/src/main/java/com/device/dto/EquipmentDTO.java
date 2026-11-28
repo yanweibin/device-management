@@ -35,4 +35,10 @@ public class EquipmentDTO extends Equipment {
     /** 溯源顶级设备ID（若无父级则为自身ID） */
     @TableField(exist = false)
     private Long rootEquipmentId;
+    /** 通用设备库引用关系ID（仅 addSource=generic_library 的子设备有值） */
+    @TableField(exist = false)
+    private Long referenceId;
+    /** 配件备注（引用关系上的备注，如：用于活动端），可空 */
+    @TableField(exist = false)
+    private String referenceRemark;
 }

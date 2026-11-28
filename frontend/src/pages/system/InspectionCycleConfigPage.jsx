@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Card, Table, Button, Space, InputNumber, Select, Modal, Form, App, Popconfirm, Tag, Typography } from 'antd'
 import { PlusOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { inspectionCycleConfigApi } from '../../api'
+import { ActionIcon, ConfirmActionIcon } from '../special-equipment/ActionIcon'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 
 const { Text } = Typography
@@ -89,13 +90,12 @@ export default function InspectionCycleConfigPage() {
     },
     {
       title: '操作',
-      width: 140,
+      width: 88,
       render: (_, r) => (
-        <Space size={4}>
-          <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(r)}>编辑</Button>
-          <Popconfirm title="确认删除该配置？" onConfirm={() => handleDelete(r.id)}>
-            <Button size="small" danger icon={<DeleteOutlined />}>删除</Button>
-          </Popconfirm>
+        <Space size={2}>
+          <ActionIcon icon={<EditOutlined />} label="修改配置" onClick={() => openEdit(r)} />
+          <ConfirmActionIcon icon={<DeleteOutlined />} label="删除配置"
+            title="确认删除该配置？" onConfirm={() => handleDelete(r.id)} />
         </Space>
       )
     }

@@ -41,6 +41,11 @@ function renderNodeTitle(item, level, isCurrent = false) {
       {item.model && (
         <Tag style={{ fontSize: 10, padding: '0 4px', lineHeight: '16px', margin: 0 }}>{item.model}</Tag>
       )}
+      {item.referenceRemark && (
+        <Tag color="purple" style={{ fontSize: 10, padding: '0 4px', lineHeight: '16px', margin: 0 }}>
+          备注：{item.referenceRemark}
+        </Tag>
+      )}
       {item.partType != null && (
         <Tag color={item.partType === 1 ? 'red' : item.partType === 2 ? 'orange' : 'green'}
           style={{ fontSize: 10, padding: '0 4px', lineHeight: '16px', margin: 0 }}>

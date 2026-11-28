@@ -1,5 +1,6 @@
-﻿# 设备管理系统 - 启动后端
+﻿# 设备管理系统 - 启动后端（控制台实时日志版）
 # 用法：powershell -ExecutionPolicy Bypass -File "H:\设备管理\start-backend.ps1"
+# 说明：控制台实时滚动显示 Spring Boot 日志，同时写入 backend\backend.log
 
 $ErrorActionPreference = "Stop"
 
@@ -17,25 +18,30 @@ if (-not $env:FILE_UPLOAD_DIR) {
     $env:FILE_UPLOAD_DIR = "H:\设备管理\uploads"
 }
 
-# 输出标题
 Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host "  设备管理系统 - 启动后端" -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host ""
 
 # 检查并结束占用 8080 端口的后端进程
+# 注意：netstat 会对同一 PID 输出多行（IPv4/IPv6），必须去重；
+#       进程可能已被结束，Stop-Process 需容错，否则会中断后续启动。
 Write-Host "[1/2] 正在检查并停止占用 8080 端口的后端进程..."
-$found = $false
 $lines = netstat -ano | Select-String ":8080\s+.*LISTENING"
+$targetPids = @()
 foreach ($line in $lines) {
     if ($line -match "\s+(\d+)\s*$") {
-        $targetPid = [int]$matches[1]
-        $proc = Get-Process -Id $targetPid -ErrorAction SilentlyContinue
-        if ($proc) {
-            Write-Host "        结束进程 PID: $targetPid ($($proc.ProcessName))"
-            Stop-Process -Id $targetPid -Force
-            $found = $true
-        }
+        $targetPids += [int]$matches[1]
+    }
+}
+$targetPids = $targetPids | Sort-Object -Unique
+$found = $false
+foreach ($targetPid in $targetPids) {
+    $proc = Get-Process -Id $targetPid -ErrorAction SilentlyContinue
+    if ($proc) {
+        Write-Host "        结束进程 PID: $targetPid ($($proc.ProcessName))"
+        Stop-Process -Id $targetPid -Force -ErrorAction SilentlyContinue
+        $found = $true
     }
 }
 if (-not $found) {
@@ -49,12 +55,13 @@ $backendDir = "H:\设备管理\backend"
 $jarPath = Join-Path $backendDir "target\device-management-1.0.0.jar"
 $logPath = Join-Path $backendDir "backend.log"
 Set-Location -Path $backendDir
-Write-Host "        提示：后端启动日志已重定向到文件，此窗口不会滚动显示日志" -ForegroundColor Yellow
-Write-Host "        日志文件：$logPath" -ForegroundColor Yellow
-Write-Host "        请等待约 10 秒，然后访问 http://192.168.1.102:8080 验证是否启动成功" -ForegroundColor Yellow
+Write-Host "        日志将实时打印在本窗口，并同步写入：$logPath" -ForegroundColor Yellow
+Write-Host "        看到 Started DeviceManagementApplication 即启动成功，然后访问 http://192.168.1.102:3000" -ForegroundColor Yellow
+Write-Host "        提示：鼠标选中窗口文字会暂停日志输出，按 Enter 或 Esc 恢复" -ForegroundColor DarkGray
 Write-Host ""
-# 使用打包后的 jar 启动，并把日志重定向到文件（避免控制台输出阻塞导致导出接口挂起）
-& java -jar $jarPath *> $logPath
+
+# 使用打包后的 jar 启动：控制台实时输出 + Tee-Object 同步写日志文件
+& java -jar $jarPath | Tee-Object -FilePath $logPath
 
 Write-Host ""
 Write-Host "后端进程已退出，按任意键关闭窗口..."

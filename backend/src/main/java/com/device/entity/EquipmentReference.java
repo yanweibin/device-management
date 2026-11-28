@@ -26,6 +26,9 @@ public class EquipmentReference {
     /** 是否主引用：1=是 0=否 */
     private Integer isPrimary;
 
+    /** 配件备注（用途/使用位置，如：用于活动端），可空 */
+    private String remark;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 

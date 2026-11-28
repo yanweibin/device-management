@@ -486,6 +486,13 @@ public class AirTankService {
         }
     }
 
+    /** 导入类别兼容：含「压力容器」的类别统一映射为「储气罐」，以便匹配定检周期配置 */
+    private String normalizeImportCategory(String category) {
+        if (!StringUtils.hasText(category)) return "储气罐";
+        String c = category.trim();
+        return c.contains("压力容器") ? "储气罐" : c;
+    }
+
     /** 预览导入：解析 Excel 并校验，返回预览数据 */
     public ImportPreviewResult previewImport(MultipartFile file) throws IOException {
         ImportPreviewResult result = new ImportPreviewResult();
@@ -521,6 +528,8 @@ public class AirTankService {
                 d.setResponsiblePerson(ExcelUtil.getCellString(row, 17));
                 d.setLastInspectionDate(ExcelUtil.getCellLocalDate(row, 18));
                 d.setRemark(ExcelUtil.getCellString(row, 19));
+                // 类别兼容：压力容器类别（如「第Ⅰ类固定式压力容器」）映射为系统定检周期配置使用的「储气罐」
+                d.setCategory(normalizeImportCategory(d.getCategory()));
 
                 List<String> errors = new ArrayList<>();
                 if (!StringUtils.hasText(d.getDeviceNo())) errors.add("设备编号为必填项");

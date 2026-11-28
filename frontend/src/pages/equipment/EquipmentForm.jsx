@@ -40,6 +40,10 @@ function ChildrenManager({ record, onAddChildSuccess, statusOptions = [], worksh
   const [excludeIds, setExcludeIds] = useState(new Set())
   const [directCreateOpen, setDirectCreateOpen] = useState(false)  // 直接新增设备弹窗
   const [genericPickerOpen, setGenericPickerOpen] = useState(false)  // 从通用设备库选取弹窗
+  // 配件备注行内编辑状态（仅通用设备库引用的子设备）
+  const [remarkEditingId, setRemarkEditingId] = useState(null)  // 正在编辑备注的子设备ID
+  const [remarkDraft, setRemarkDraft] = useState('')
+  const [remarkSaving, setRemarkSaving] = useState(false)
 
   const loadChildren = useCallback(async () => {
     if (!record?.id) return
@@ -80,23 +84,40 @@ function ChildrenManager({ record, onAddChildSuccess, statusOptions = [], worksh
     finally { setLoading(false) }
   }
 
-  // 从通用设备库选取子设备
-  const handleGenericPickerConfirm = async (genericIds) => {
+  // 从通用设备库选取子设备（items: [{genericId, remark?}]，备注随引用一并保存）
+  const handleGenericPickerConfirm = async (items) => {
     setGenericPickerOpen(false)
-    if (!genericIds || genericIds.length === 0) return
+    if (!items || items.length === 0) return
     setLoading(true)
     try {
       await equipmentReferenceApi.batchCreate({
         equipmentId: record.id,
-        genericIds
+        items
       })
-      message.success(`成功从通用设备库添加 ${genericIds.length} 台子设备`)
+      message.success(`成功从通用设备库添加 ${items.length} 台子设备`)
       await loadChildren()
       await buildExcludeIds()
     } catch (error) {
       message.error('添加失败：' + (error?.message || '未知错误'))
     } finally {
       setLoading(false)
+    }
+  }
+
+  // 保存配件备注（新增/修改/清空均走同一接口，空串即清空）
+  const handleSaveRemark = async (child) => {
+    if (!child.referenceId) return
+    setRemarkSaving(true)
+    try {
+      const value = remarkDraft.trim()
+      await equipmentReferenceApi.updateRemark(child.referenceId, value || null)
+      setChildren(prev => prev.map(c => c.id === child.id ? { ...c, referenceRemark: value || null } : c))
+      setRemarkEditingId(null)
+      message.success('配件备注已保存')
+    } catch (error) {
+      message.error('备注保存失败：' + (error?.response?.data?.message || error?.message || '未知错误'))
+    } finally {
+      setRemarkSaving(false)
     }
   }
 
@@ -157,6 +178,13 @@ function ChildrenManager({ record, onAddChildSuccess, statusOptions = [], worksh
           {child.addSource === 'generic_library' && (
             <Tag color="cyan" style={{ fontSize: 10, padding: '0 4px', lineHeight: '16px', margin: 0 }}>通用设备库</Tag>
           )}
+          {child.referenceRemark && remarkEditingId !== child.id && (
+            <Tooltip title="配件备注（用途/使用位置）">
+              <Tag color="purple" style={{ fontSize: 10, padding: '0 4px', lineHeight: '16px', margin: 0, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                备注：{child.referenceRemark}
+              </Tag>
+            </Tooltip>
+          )}
           {partType && (
             <Tag color={partTypeColor} style={{ fontSize: 10, padding: '0 4px', lineHeight: '16px', margin: 0 }}>
               {partType}
@@ -164,9 +192,35 @@ function ChildrenManager({ record, onAddChildSuccess, statusOptions = [], worksh
           )}
           <Tag color={statusColor} style={{ fontSize: 10, padding: '0 4px', lineHeight: '16px', margin: 0 }}>{statusLabel}</Tag>
         </Space>
-        <Popconfirm title="移除子设备" description={`将「${child.name || child.code}」移为顶级设备？`} onConfirm={() => handleRemove(child)} okText="确认移除" cancelText="取消" okButtonProps={{ danger: true }}>
-          <Button type="link" size="small" danger style={{ padding: 0, fontSize: 12 }}>移除</Button>
-        </Popconfirm>
+        <Space size={4}>
+          {child.addSource === 'generic_library' && child.referenceId && (
+            remarkEditingId === child.id ? (
+              <Space size={4}>
+                <Input
+                  size="small"
+                  style={{ width: 180, fontSize: 12 }}
+                  placeholder="如：用于活动端（留空即清除备注）"
+                  maxLength={200}
+                  value={remarkDraft}
+                  autoFocus
+                  onChange={e => setRemarkDraft(e.target.value)}
+                  onPressEnter={() => handleSaveRemark(child)}
+                  disabled={remarkSaving}
+                />
+                <Button type="link" size="small" style={{ padding: 0, fontSize: 12 }} loading={remarkSaving} onClick={() => handleSaveRemark(child)}>保存</Button>
+                <Button type="link" size="small" style={{ padding: 0, fontSize: 12 }} disabled={remarkSaving} onClick={() => setRemarkEditingId(null)}>取消</Button>
+              </Space>
+            ) : (
+              <Button type="link" size="small" style={{ padding: 0, fontSize: 12 }}
+                onClick={() => { setRemarkEditingId(child.id); setRemarkDraft(child.referenceRemark || '') }}>
+                {child.referenceRemark ? '改备注' : '加备注'}
+              </Button>
+            )
+          )}
+          <Popconfirm title="移除子设备" description={`将「${child.name || child.code}」移为顶级设备？`} onConfirm={() => handleRemove(child)} okText="确认移除" cancelText="取消" okButtonProps={{ danger: true }}>
+            <Button type="link" size="small" danger style={{ padding: 0, fontSize: 12 }}>移除</Button>
+          </Popconfirm>
+        </Space>
       </div>
     )
   }
@@ -823,7 +877,7 @@ export default function EquipmentForm({ open, record, parentId, workshops, categ
       }
     } catch (e) {
       if (e?.errorFields) return
-      message.error('保存失败：' + (e?.message || '未知错误'))
+      message.error('保存失败：' + (e?.response?.data?.message || e?.message || '未知错误'))
     }
   }
 
@@ -860,7 +914,7 @@ export default function EquipmentForm({ open, record, parentId, workshops, categ
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="name" label="设备名称">
+              <Form.Item name="name" label="设备名称" rules={[{ required: true, whitespace: true, message: '请输入设备名称' }]}>
                 <Input placeholder="设备名称" />
               </Form.Item>
             </Col>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import {
   Table, Button, Space, Card, Tag, Input, Select, Modal, message,
-  Row, Col, Statistic, Popconfirm, Tooltip, Empty, Descriptions
+  Row, Col, Statistic, Popconfirm, Empty, Descriptions
 } from 'antd'
 import {
   PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined, ImportOutlined,
@@ -10,6 +10,7 @@ import {
 import { pressureGaugeApi } from '../../api/pressureGauge'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 import PressureGaugeForm from './PressureGaugeForm'
+import { ActionIcon, ConfirmActionIcon } from './ActionIcon'
 import ImportModal from './ImportModal'
 import { getCalibrationStatus, WARN_DAYS } from '../../utils/specialEquipment'
 
@@ -25,6 +26,8 @@ export default function PressureGaugeList() {
   const [detailItem, setDetailItem] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [selectedRowKeys, setSelectedRowKeys] = useState([])
+  const [batchDeleting, setBatchDeleting] = useState(false)
   const [messageApi, contextHolder] = message.useMessage()
   const formRef = useRef()
 
@@ -86,6 +89,19 @@ export default function PressureGaugeList() {
     }
   }
 
+  const handleBatchDelete = async () => {
+    if (!selectedRowKeys.length) return
+    setBatchDeleting(true)
+    const results = await Promise.allSettled(selectedRowKeys.map(id => pressureGaugeApi.remove(id)))
+    const ok = results.filter(r => r.status === 'fulfilled').length
+    const fail = results.length - ok
+    setBatchDeleting(false)
+    setSelectedRowKeys([])
+    if (fail === 0) messageApi.success(`已删除 ${ok} 只压力表`)
+    else messageApi.warning(`已删除 ${ok} 只，失败 ${fail} 只`)
+    loadData()
+  }
+
   const statusColor = (s) => (s === '在用' ? 'green' : s === '备用' ? 'blue' : s === '停用' ? 'orange' : 'default')
 
   const importColumns = [
@@ -130,14 +146,13 @@ export default function PressureGaugeList() {
       render: (v) => v ? v : <span style={{ color: '#bbb' }}>未绑定</span>,
     },
     {
-      title: '操作', key: 'action', width: 100, fixed: 'right',
+      title: '操作', key: 'action', width: 128, fixed: 'right',
       render: (_, v) => (
-        <Space size="small" onClick={(e) => e.stopPropagation()}>
-          <Tooltip title="详情"><Button type="text" size="small" icon={<EyeOutlined />} onClick={() => openDetail(v)} /></Tooltip>
-          <Tooltip title="编辑"><Button type="text" size="small" icon={<EditOutlined />} onClick={() => openEdit(v)} /></Tooltip>
-          <Popconfirm title="确定删除该压力表？" onConfirm={() => handleDelete(v)}>
-            <Button type="text" danger size="small" icon={<DeleteOutlined />} />
-          </Popconfirm>
+        <Space size={2} onClick={(e) => e.stopPropagation()}>
+          <ActionIcon icon={<EyeOutlined />} label="查看详情" onClick={() => openDetail(v)} />
+          <ActionIcon icon={<EditOutlined />} label="修改台账" onClick={() => openEdit(v)} />
+          <ConfirmActionIcon icon={<DeleteOutlined />} label="删除压力表"
+            title={`确定删除压力表「${v.gaugeNo || ''}」？`} onConfirm={() => handleDelete(v)} />
         </Space>
       ),
     },
@@ -179,6 +194,16 @@ export default function PressureGaugeList() {
               <Button icon={<SearchOutlined />} onClick={loadData}>查询</Button>
               <Button icon={<ReloadOutlined />} onClick={() => { setKeyword(''); setStatus(undefined); }}>重置</Button>
               <Button icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>Excel 导入</Button>
+              <Popconfirm
+                title={`确定删除选中的 ${selectedRowKeys.length} 只压力表？`}
+                onConfirm={handleBatchDelete}
+                disabled={selectedRowKeys.length === 0}
+              >
+                <Button danger icon={<DeleteOutlined />} disabled={selectedRowKeys.length === 0} loading={batchDeleting}
+                  aria-label={`批量删除选中的 ${selectedRowKeys.length} 只压力表`}>
+                  批量删除{selectedRowKeys.length ? `（${selectedRowKeys.length}）` : ''}
+                </Button>
+              </Popconfirm>
               <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新增压力表</Button>
             </Space>
           </Col>
@@ -192,10 +217,14 @@ export default function PressureGaugeList() {
           columns={columns}
           dataSource={data}
           loading={loading}
-          scroll={{ x: 1100 }}
+          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          scroll={{ x: 1200 }}
           pagination={{ pageSize: 20, showSizeChanger: false }}
           onRow={(r) => ({
-            onClick: () => openDetail(r),
+            onClick: (e) => {
+              if (e.target.closest('.ant-table-selection-column')) return
+              openDetail(r)
+            },
             style: { cursor: 'pointer' },
           })}
           locale={{ emptyText: <Empty description="暂无压力表，点击右上角「新增压力表」开始录入" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
