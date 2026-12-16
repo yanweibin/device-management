@@ -5,10 +5,15 @@ import { useNavigate } from 'react-router-dom'
 import { overhaulApi } from '../../api/overhaul'
 import ConstructionNoticeModal from './ConstructionNoticeModal'
 import PermitModal from './PermitModal'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Text } = Typography
 
 export default function NoticeList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('notices:create')
+  const canUpdate = hasPermission('notices:update')
+  const canExport = hasPermission('notices:export')
   const navigate = useNavigate()
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(false)
@@ -90,16 +95,22 @@ export default function NoticeList() {
     { title: '操作', width: 190, fixed: 'right',
       render: (_, r) => (
         <Space size="small">
-          <Tooltip title="编辑"><Button size="small" type="text" icon={<EditOutlined />}
-            onClick={() => { setNoticeRecord(r); setNoticeModalOpen(true) }} /></Tooltip>
+          {canUpdate && (
+            <Tooltip title="编辑"><Button size="small" type="text" icon={<EditOutlined />}
+              onClick={() => { setNoticeRecord(r); setNoticeModalOpen(true) }} /></Tooltip>
+          )}
           <Tooltip title="查看"><Button size="small" type="text" icon={<EyeOutlined />}
             onClick={() => setViewRecord(r)} /></Tooltip>
-          <Tooltip title={r.permitId ? '编辑关联许可单' : '一键生成许可单'}>
-            <Button size="small" type={r.permitId ? 'text' : 'primary'} icon={<SafetyOutlined />}
-              onClick={() => handlePermit(r)} />
-          </Tooltip>
-          <Tooltip title="导出Word"><Button size="small" type="text" icon={<DownloadOutlined />}
-            onClick={() => handleExport(r)} /></Tooltip>
+          {(r.permitId ? canUpdate : canCreate) && (
+            <Tooltip title={r.permitId ? '编辑关联许可单' : '一键生成许可单'}>
+              <Button size="small" type={r.permitId ? 'text' : 'primary'} icon={<SafetyOutlined />}
+                onClick={() => handlePermit(r)} />
+            </Tooltip>
+          )}
+          {canExport && (
+            <Tooltip title="导出Word"><Button size="small" type="text" icon={<DownloadOutlined />}
+              onClick={() => handleExport(r)} /></Tooltip>
+          )}
           {r.planId ? (
             <Tooltip title="跳转检修计划"><Button size="small" type="text" icon={<LinkOutlined />}
               onClick={() => navigate(`/overhaul/${r.planId}`)} /></Tooltip>
@@ -117,8 +128,10 @@ export default function NoticeList() {
               onChange={e => setKeyword(e.target.value)} prefix={<SearchOutlined />} />
           </Col>
           <Col><Button icon={<ReloadOutlined />} onClick={load} /></Col>
-          <Col><Button type="primary" icon={<PlusOutlined />}
-            onClick={() => { setNoticeRecord(null); setNoticeModalOpen(true) }}>新建通知单</Button></Col>
+          {canCreate && (
+            <Col><Button type="primary" icon={<PlusOutlined />}
+              onClick={() => { setNoticeRecord(null); setNoticeModalOpen(true) }}>新建通知单</Button></Col>
+          )}
         </Row>
       </Card>
       <Table columns={columns} dataSource={filtered} rowKey="id"

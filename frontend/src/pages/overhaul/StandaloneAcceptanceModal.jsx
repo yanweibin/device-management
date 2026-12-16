@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { Modal, Form, Input, DatePicker, Button, message, Select, Row, Col, Upload, Space, Typography } from 'antd'
-import { UploadOutlined, InboxOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import { InboxOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { overhaulApi } from '../../api/overhaul'
 import { contractApi, fieldOptionApi } from '../../api/index'
 import ContractForm from '../contract/ContractForm'
+import { useAuth } from '../../contexts/AuthContext'
+import { useFileIntake } from '../../hooks/useFileIntake'
 
 const { Text } = Typography
 const { Dragger } = Upload
@@ -35,6 +37,8 @@ const compressImage = (file) => new Promise((resolve) => {
  * record 为 null 时新建；否则编辑（record.recordId 为独立验收单主键）
  */
 export default function StandaloneAcceptanceModal({ open, onClose, record, onSaved }) {
+  const { hasPermission } = useAuth()
+  const canCreateContract = hasPermission('contract:create')
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
   const [contractOptions, setContractOptions] = useState([])
@@ -162,7 +166,19 @@ export default function StandaloneAcceptanceModal({ open, onClose, record, onSav
     }).catch(() => {})
   }
 
-  const handlePhotoUpload = (file) => { addPhoto(file); return false }
+  // 统一照片采集：collectOnly 校验 + 压缩由 addPhoto 负责
+  // globalPaste：弹窗打开期间任意位置 Ctrl+V 都能粘贴照片，不依赖焦点是否落在上传区
+  const { intake } = useFileIntake({
+    accept: 'image/*',
+    acceptTypes: ['image/'],
+    maxSize: 20 * 1024 * 1024,
+    collectOnly: true,
+    globalPaste: open && !contractModalOpen,
+    typeErrorMsg: '仅支持上传图片',
+    sizeErrorMsg: '单张图片不能超过 {max}',
+    onFiles: async (files) => { for (const f of files) await addPhoto(f) },
+  })
+  const handlePhotoUpload = (file) => { intake([file]); return false }
 
   const openContractModal = () => {
     setContractPrefill({
@@ -238,20 +254,6 @@ export default function StandaloneAcceptanceModal({ open, onClose, record, onSav
     }
   }
 
-  const handleExport = async () => {
-    if (!record?.recordId) { message.warning('请先保存验收单再导出'); return }
-    try {
-      const res = await overhaulApi.exportAcceptanceRecord(record.recordId)
-      const url = window.URL.createObjectURL(new Blob([res]))
-      const link = document.createElement('a')
-      link.href = url
-      const fv = form.getFieldsValue()
-      link.download = `${fv.contractNo ? fv.contractNo + '_' : ''}${fv.contractor ? fv.contractor + '_' : ''}验收单.docx`
-      link.click()
-      window.URL.revokeObjectURL(url)
-    } catch { message.error('导出失败') }
-  }
-
   return (
     <>
       <Modal
@@ -264,8 +266,7 @@ export default function StandaloneAcceptanceModal({ open, onClose, record, onSav
         destroyOnHidden
         confirmLoading={saving}
         footer={(_, { OkBtn, CancelBtn }) => (
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Button icon={<UploadOutlined />} onClick={handleExport}>导出验收单</Button>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <Space>
               <CancelBtn />
               <OkBtn />
@@ -301,9 +302,11 @@ export default function StandaloneAcceptanceModal({ open, onClose, record, onSav
                       options={contractOptions} onChange={handleContractChange} />
                   </Form.Item>
                 </Col>
-                <Col flex="none">
-                  <Button icon={<PlusOutlined />} onClick={openContractModal}>添加合同</Button>
-                </Col>
+                {canCreateContract && (
+                  <Col flex="none">
+                    <Button icon={<PlusOutlined />} onClick={openContractModal}>添加合同</Button>
+                  </Col>
+                )}
               </Row>
             </Form.Item>
 
@@ -321,22 +324,21 @@ export default function StandaloneAcceptanceModal({ open, onClose, record, onSav
             </Row>
 
             <Row gutter={16}>
-              <Col span={8}>
+              <Col span={12}>
                 <Form.Item name="contractor" label="施工单位" rules={[{ required: true, message: '请输入施工单位' }]}>
                   <Input placeholder="手动输入或自动填充" />
                 </Form.Item>
               </Col>
-              <Col span={8}>
+              <Col span={12}>
                 <Form.Item name="leader" label="负责人">
                   <Input placeholder="手动输入或自动填充" />
                 </Form.Item>
               </Col>
-              <Col span={8}>
-                <Form.Item name="quantity" label="工程量">
-                  <Input placeholder="手动输入或自动填充" />
-                </Form.Item>
-              </Col>
             </Row>
+
+            <Form.Item name="quantity" label="工程量">
+              <Input.TextArea placeholder="手动输入或自动填充，支持换行" autoSize={{ minRows: 2, maxRows: 6 }} />
+            </Form.Item>
 
             <Form.Item name="address" label="工程详细地址">
               <Input placeholder="工程详细地址" />
@@ -363,7 +365,7 @@ export default function StandaloneAcceptanceModal({ open, onClose, record, onSav
             <Form.Item label="验收照片">
               <Dragger multiple beforeUpload={handlePhotoUpload} accept="image/*" showUploadList={false}>
                 <p className="ant-upload-drag-icon"><InboxOutlined /></p>
-                <p className="ant-upload-text">点击或拖拽上传验收照片</p>
+                <p className="ant-upload-text">点击、拖拽上传验收照片，或在窗口内按 Ctrl+V 粘贴</p>
               </Dragger>
               {uploadedPhotos.length > 0 && (
                 <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8 }}>

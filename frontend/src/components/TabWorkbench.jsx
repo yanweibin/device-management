@@ -4,6 +4,7 @@ import { PlusOutlined, CloseOutlined } from '@ant-design/icons'
 import useTabWorkbench from '../hooks/useTabWorkbench'
 import { routeRegistry, findRoute } from '../routeConfig'
 import { getGroupDef } from '../config/groupDefinitions'
+import { useAuth } from '../contexts/AuthContext'
 import GroupTabBar from './GroupTabBar'
 import TabContent from './TabContent'
 
@@ -21,6 +22,7 @@ import TabContent from './TabContent'
  * - 空状态 Spin 占位。
  */
 export default function TabWorkbench() {
+  const { hasPermission } = useAuth()
   const {
     tabs,
     activeKey,
@@ -55,10 +57,12 @@ export default function TabWorkbench() {
     [closeTab]
   )
 
-  // ---- "新建标签"下拉菜单：按分组组织 ----
+  // ---- "新建标签"下拉菜单：按分组组织，仅展示当前账号有权限访问的页面 ----
   const addMenuItems = useMemo(() => {
-    // 过滤掉 :id 参数化路由，只保留可直接导航的具体路由
-    const concreteRoutes = routeRegistry.filter((r) => !r.path.includes(':'))
+    // 过滤掉 :id 参数化路由与无权限路由，只保留可直接导航的具体路由
+    const concreteRoutes = routeRegistry.filter(
+      (r) => !r.path.includes(':') && hasPermission(r.permission)
+    )
     const independentRoutes = concreteRoutes.filter((r) => !r.group)
     const groupedRoutes = {}
 
@@ -109,7 +113,7 @@ export default function TabWorkbench() {
     })
 
     return items
-  }, [openTab])
+  }, [openTab, hasPermission])
 
   // ---- 可见标签 → Tabs items ----
   const visibleTabItems = useMemo(() => {

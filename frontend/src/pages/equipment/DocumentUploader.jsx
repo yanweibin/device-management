@@ -9,6 +9,8 @@ import {
 } from '@ant-design/icons'
 import { uploadApi } from '../../api'
 import { documentApi } from '../../api/document'
+import { useFileIntake } from '../../hooks/useFileIntake'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Text } = Typography
 
@@ -42,6 +44,9 @@ function getFileIcon(mimeType, fileName) {
 // ─── 组件 ──────────────────────────────────────────────────────────────────
 
 const DocumentUploader = forwardRef(function DocumentUploader({ equipmentId, visible, onUploadStart, onUploadEnd }, ref) {
+  const { hasPermission } = useAuth()
+  const canUpload = hasPermission('equipment:create')
+  const canDelete = hasPermission('equipment:delete')
   // 文档 API：统一使用设备文档 API（型号库已移除）
   const docApi = documentApi
   const [documents, setDocuments] = useState([])
@@ -127,13 +132,15 @@ const DocumentUploader = forwardRef(function DocumentUploader({ equipmentId, vis
     }
   }
 
-  const handleSelectFiles = (files) => {
-    const maxSize = 50 * 1024 * 1024 // 50MB
-    const overSize = files.filter(f => f.size > maxSize)
-    if (overSize.length) {
-      message.warning(`${overSize.map(f => f.name).join('、')} 超过 50MB 已跳过`)
-    }
-    const validFiles = files.filter(f => f.size <= maxSize)
+  // 统一校验规则（与系统其他上传入口共用 useFileIntake）
+  const { validateFiles } = useFileIntake({
+    maxSize: 50 * 1024 * 1024,
+    sizeErrorMsg: '超过 50MB 已跳过',
+  })
+
+  const handleSelectFiles = (fileList) => {
+    const { valid: validFiles, errors } = validateFiles(Array.from(fileList || []))
+    errors.forEach(e => message.warning(e))
     if (!validFiles.length) return
 
     if (equipmentId) {
@@ -225,7 +232,7 @@ const DocumentUploader = forwardRef(function DocumentUploader({ equipmentId, vis
       width: 160,
       render: v => v || '-'
     },
-    {
+    ...(canDelete ? [{
       title: '操作',
       width: 80,
       render: (_, record, index) => (
@@ -239,7 +246,7 @@ const DocumentUploader = forwardRef(function DocumentUploader({ equipmentId, vis
           <Button size="small" type="text" danger icon={<DeleteOutlined />} />
         </Popconfirm>
       )
-    }
+    }] : [])
   ]
 
   const pendingColumns = [
@@ -287,6 +294,7 @@ const DocumentUploader = forwardRef(function DocumentUploader({ equipmentId, vis
   return (
     <div style={{ border: '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', background: '#fafafa' }}>
       {/* 上传区域 */}
+      {canUpload && (
       <div
         ref={dropZoneRef}
         tabIndex={0}
@@ -352,6 +360,7 @@ const DocumentUploader = forwardRef(function DocumentUploader({ equipmentId, vis
           }}
         />
       </div>
+      )}
 
       {/* 文档列表 */}
       <Spin spinning={loading}>

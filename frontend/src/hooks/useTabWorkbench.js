@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { findRoute } from '../routeConfig'
 import { getGroupDef } from '../config/groupDefinitions'
+import { useAuth } from '../contexts/AuthContext'
 
 const STORAGE_KEY = 'tab_workbench_state'
 
@@ -88,7 +89,7 @@ function computeVisibleTabs(tabs, groups, expandedGroupKey, activeKey) {
  *
  * @returns {{ tabs: Array, expandedGroupKey: string|null }}
  */
-function restoreTabs() {
+function restoreTabs(hasPermission) {
   try {
     const saved = sessionStorage.getItem(STORAGE_KEY)
     if (!saved) return { tabs: [], expandedGroupKey: null }
@@ -99,6 +100,8 @@ function restoreTabs() {
       .map((tab) => {
         const route = findRoute(tab.path)
         if (!route) return null
+        // 恢复标签时过滤掉当前账号无权限访问的页面
+        if (hasPermission && !hasPermission(route.permission)) return null
         return {
           key: tab.path,
           path: tab.path,
@@ -149,11 +152,12 @@ function persistTabs(tabs, activeKey, expandedGroupKey) {
 export default function useTabWorkbench() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { hasPermission } = useAuth()
   const restoreDone = useRef(false)
   const skipAddPath = useRef(null)
 
   // 初始恢复：useRef 确保 restoreTabs 只执行一次，同时为两个 useState 提供初始值
-  const initialRestore = useRef(restoreTabs())
+  const initialRestore = useRef(restoreTabs(hasPermission))
 
   const [tabs, setTabs] = useState(initialRestore.current.tabs)
   const [activeKey, setActiveKey] = useState(location.pathname)

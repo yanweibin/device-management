@@ -10,6 +10,7 @@ import {
 import dayjs from 'dayjs'
 import { kilnShellApi } from '../../api/kilnShell'
 import { uploadApi } from '../../api'
+import { useFileIntake } from '../../hooks/useFileIntake'
 import {
   PAGE_TITLE, DRAFT_KEY_NEW, POINT_KEYS, POINT_LABELS,
   MAX_MEASURE, OVER_THICK_RATIO, WEAR_WARN, WEAR_WARN_LABEL, expectedText,
@@ -21,6 +22,7 @@ import {
   sectionsToRequest, requestToSections, downloadExcel, printHtml
 } from './kilnShellShared'
 import KilnShellSectionEditor from './KilnShellSectionEditor'
+import { useAuth } from '../../contexts/AuthContext'
 
 // ============================================================
 // 窑筒体厚度测量 — 录入 / 查看 Modal
@@ -77,6 +79,10 @@ const loadCreateDraft = () => {
 }
 
 export default function KilnShellMeasureModal({ open, mode = 'create', recordId, onClose, onSaved }) {
+  const { hasPermission } = useAuth()
+  const canExport = hasPermission('inspection:export')
+  const canEdit = hasPermission(mode === 'edit' ? 'inspection:update' : 'inspection:create')
+  const canConfig = hasPermission('inspection:config')
   const readOnly = mode === 'view'
   const [messageApi, contextHolder] = message.useMessage()
 
@@ -354,17 +360,19 @@ export default function KilnShellMeasureModal({ open, mode = 'create', recordId,
     return false
   }
 
+  // 统一校验规则（与系统其他上传入口共用 useFileIntake）
+  const { validateFiles } = useFileIntake({
+    acceptTypes: ['image/'],
+    maxSize: 20 * 1024 * 1024,
+    typeErrorMsg: '仅支持上传图片',
+    sizeErrorMsg: '超过 20MB，请压缩后再上传',
+  })
+
   const doPhotoUpload = async (file) => {
     if (!file) return
     if (isDuplicateDrop(file)) return
-    if (!file.type?.startsWith('image/')) {
-      messageApi.error('仅支持上传图片')
-      return
-    }
-    if (file.size / 1024 / 1024 > 20) {
-      messageApi.error(`「${file.name || '图片'}」超过 20MB，请压缩后再上传`)
-      return
-    }
+    const { errors } = validateFiles([file])
+    if (errors.length) { errors.forEach(e => messageApi.error(e)); return }
     setPhotoUploadingCount(c => c + 1)
     try {
       const res = await uploadApi.upload(file)
@@ -716,16 +724,18 @@ export default function KilnShellMeasureModal({ open, mode = 'create', recordId,
         onCancel={onClose}
         footer={readOnly ? (
           <Space>
-            <Button icon={<DownloadOutlined />} onClick={handleExport}>导出 Excel</Button>
+            {canExport && <Button icon={<DownloadOutlined />} onClick={handleExport}>导出 Excel</Button>}
             <Button icon={<PrinterOutlined />} onClick={handlePrint}>打印</Button>
             <Button type="primary" onClick={onClose}>关闭</Button>
           </Space>
         ) : (
           <Space>
             <Button onClick={onClose}>取消</Button>
-            <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={handleSave}>
-              {mode === 'edit' ? '保存修改' : '保存到台账'}
-            </Button>
+            {canEdit && (
+              <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={handleSave}>
+                {mode === 'edit' ? '保存修改' : '保存到台账'}
+              </Button>
+            )}
           </Space>
         )}
       >
@@ -737,11 +747,13 @@ export default function KilnShellMeasureModal({ open, mode = 'create', recordId,
 
         {!readOnly && (
           <Space wrap style={{ marginBottom: 12 }}>
-            <Button icon={<SettingOutlined />} onClick={openSettings}>节段设置</Button>
-            <Popconfirm title="确定清空全部实测值？节段定义与说明文字保留。" onConfirm={clearAll}>
-              <Button icon={<ClearOutlined />} danger>清空实测值</Button>
-            </Popconfirm>
-            <Button icon={<DownloadOutlined />} onClick={handleExport}>导出 Excel</Button>
+            {canConfig && <Button icon={<SettingOutlined />} onClick={openSettings}>节段设置</Button>}
+            {canEdit && (
+              <Popconfirm title="确定清空全部实测值？节段定义与说明文字保留。" onConfirm={clearAll}>
+                <Button icon={<ClearOutlined />} danger>清空实测值</Button>
+              </Popconfirm>
+            )}
+            {canExport && <Button icon={<DownloadOutlined />} onClick={handleExport}>导出 Excel</Button>}
             <Button icon={<PrinterOutlined />} onClick={handlePrint}>打印</Button>
           </Space>
         )}
@@ -854,7 +866,7 @@ export default function KilnShellMeasureModal({ open, mode = 'create', recordId,
                         height={96}
                         style={{ objectFit: 'cover', borderRadius: 6, border: '1px solid #e8e8e8' }}
                       />
-                      {!readOnly && (
+                      {!readOnly && canEdit && (
                         <Button
                           type="text" danger size="small" icon={<DeleteOutlined />}
                           className="kiln-photo-remove"
@@ -864,7 +876,7 @@ export default function KilnShellMeasureModal({ open, mode = 'create', recordId,
                       )}
                     </div>
                   ))}
-                  {!readOnly && (
+                  {!readOnly && canEdit && (
                     <>
                       {/*
                         自建隐藏 file input，不用 antd <Upload>：
@@ -939,12 +951,12 @@ export default function KilnShellMeasureModal({ open, mode = 'create', recordId,
           width={880}
           open={setOpen}
           onClose={() => setSetOpen(false)}
-          extra={(
+          extra={canConfig ? (
             <Space>
               <Button icon={<UndoOutlined />} onClick={resetSettings}>恢复默认</Button>
               <Button type="primary" onClick={saveSettings}>保存</Button>
             </Space>
-          )}
+          ) : null}
         >
           <KilnShellSectionEditor
             defs={draftSections}
@@ -952,6 +964,7 @@ export default function KilnShellMeasureModal({ open, mode = 'create', recordId,
             notes={draftNotes}
             onNotesChange={setDraftNotes}
             reversed={reversed}
+            readOnly={!canConfig}
             noticeExtra={mode === 'edit' ? (
               <div style={{ color: '#d46b08' }}>
                 注意：当前正在编辑一条已保存的记录，点「保存」会同时把<strong>这条记录</strong>的节段定义与说明文字

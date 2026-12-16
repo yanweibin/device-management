@@ -13,8 +13,14 @@ import SafetyValveForm from './SafetyValveForm'
 import { ActionIcon, ConfirmActionIcon } from './ActionIcon'
 import ImportModal from './ImportModal'
 import { getCalibrationStatus, WARN_DAYS } from '../../utils/specialEquipment'
+import { useAuth } from '../../contexts/AuthContext'
 
 export default function SafetyValveList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('safety_valve:create')
+  const canUpdate = hasPermission('safety_valve:update')
+  const canDelete = hasPermission('safety_valve:delete')
+  const canImport = hasPermission('safety_valve:import')
   const { getOptions } = useFieldOptions()
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState([])
@@ -151,9 +157,11 @@ export default function SafetyValveList() {
       render: (_, v) => (
         <Space size={2} onClick={(e) => e.stopPropagation()}>
           <ActionIcon icon={<EyeOutlined />} label="查看详情" onClick={() => openDetail(v)} />
-          <ActionIcon icon={<EditOutlined />} label="修改台账" onClick={() => openEdit(v)} />
-          <ConfirmActionIcon icon={<DeleteOutlined />} label="删除安全阀"
-            title={`确定删除安全阀「${v.factoryNo || ''}」？`} onConfirm={() => handleDelete(v)} />
+          {canUpdate && <ActionIcon icon={<EditOutlined />} label="修改台账" onClick={() => openEdit(v)} />}
+          {canDelete && (
+            <ConfirmActionIcon icon={<DeleteOutlined />} label="删除安全阀"
+              title={`确定删除安全阀「${v.factoryNo || ''}」？`} onConfirm={() => handleDelete(v)} />
+          )}
         </Space>
       ),
     },
@@ -194,18 +202,20 @@ export default function SafetyValveList() {
             <Space>
               <Button icon={<SearchOutlined />} onClick={loadData}>查询</Button>
               <Button icon={<ReloadOutlined />} onClick={() => { setKeyword(''); setStatus(undefined); }}>重置</Button>
-              <Button icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>Excel 导入</Button>
-              <Popconfirm
-                title={`确定删除选中的 ${selectedRowKeys.length} 只安全阀？`}
-                onConfirm={handleBatchDelete}
-                disabled={selectedRowKeys.length === 0}
-              >
-                <Button danger icon={<DeleteOutlined />} disabled={selectedRowKeys.length === 0} loading={batchDeleting}
-                  aria-label={`批量删除选中的 ${selectedRowKeys.length} 只安全阀`}>
-                  批量删除{selectedRowKeys.length ? `（${selectedRowKeys.length}）` : ''}
-                </Button>
-              </Popconfirm>
-              <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新增安全阀</Button>
+              {canImport && <Button icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>Excel 导入</Button>}
+              {canDelete && (
+                <Popconfirm
+                  title={`确定删除选中的 ${selectedRowKeys.length} 只安全阀？`}
+                  onConfirm={handleBatchDelete}
+                  disabled={selectedRowKeys.length === 0}
+                >
+                  <Button danger icon={<DeleteOutlined />} disabled={selectedRowKeys.length === 0} loading={batchDeleting}
+                    aria-label={`批量删除选中的 ${selectedRowKeys.length} 只安全阀`}>
+                    批量删除{selectedRowKeys.length ? `（${selectedRowKeys.length}）` : ''}
+                  </Button>
+                </Popconfirm>
+              )}
+              {canCreate && <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新增安全阀</Button>}
             </Space>
           </Col>
         </Row>
@@ -218,7 +228,7 @@ export default function SafetyValveList() {
           columns={columns}
           dataSource={data}
           loading={loading}
-          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          rowSelection={canDelete ? { selectedRowKeys, onChange: setSelectedRowKeys } : undefined}
           scroll={{ x: 1300 }}
           pagination={{ pageSize: 20, showSizeChanger: false }}
           onRow={(r) => ({

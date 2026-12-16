@@ -15,8 +15,10 @@ import {
   ExclamationCircleOutlined, FolderOpenOutlined, InboxOutlined
 } from '@ant-design/icons'
 import { equipmentApi, equipmentImageApi, uploadApi } from '../../api'
+import { useFileIntake } from '../../hooks/useFileIntake'
 import { archiveFolderApi, equipmentArchiveApi } from '../../api/archiveFolder'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
+import { useAuth } from '../../contexts/AuthContext'
 import EquipmentForm from './EquipmentForm'
 import ParamTreeView from './ParamTreeView'
 import './EquipmentTreeView.css'
@@ -112,10 +114,15 @@ function ParamTabContent({ params }) {
 // ─── 图片管理组件 ────────────────────────────────────────────────────────
 function ImageTabContent({ equipmentId }) {
   const { message } = App.useApp()
+  const { hasPermission } = useAuth()
+  const canUpload = hasPermission('equipment:create')
+  const canUpdate = hasPermission('equipment:update')
+  const canDelete = hasPermission('equipment:delete')
   const [images, setImages] = useState([])
   const [loading, setLoading] = useState(false)
   const [uploadType, setUploadType] = useState('appearance')
-  const [uploading, setUploading] = useState(false)
+  const uploadTypeRef = useRef(uploadType)
+  useEffect(() => { uploadTypeRef.current = uploadType }, [uploadType])
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewSrc, setPreviewSrc] = useState('')
   const fileInputRef = useRef()
@@ -132,32 +139,28 @@ function ImageTabContent({ equipmentId }) {
 
   useEffect(() => { loadImages() }, [loadImages])
 
-  const handleFileChange = async (e) => {
-    const files = Array.from(e.target.files || [])
-    if (!files.length) return
-    const overSize = files.filter(f => f.size > 5 * 1024 * 1024)
-    if (overSize.length) message.warning(`${overSize.length} 张图片超过 5MB 已跳过`)
-    const validFiles = files.filter(f => f.size <= 5 * 1024 * 1024)
-    if (!validFiles.length) return
-    setUploading(true)
-    let ok = 0
-    for (const file of validFiles) {
-      try {
-        const uploadRes = await uploadApi.upload(file)
-        const uploadData = uploadRes.data
-        await equipmentImageApi.save(equipmentId, {
-          imageType: uploadType,
-          fileName: uploadData.fileName || file.name,
-          fileUrl: uploadData.url,
-          fileSize: uploadData.fileSize || file.size
-        })
-        ok++
-      } catch { message.error(`「${file.name}」上传失败`) }
-    }
-    if (ok > 0) { message.success(`成功上传 ${ok} 张图片`); await loadImages() }
-    setUploading(false)
-    e.target.value = ''
-  }
+  // 统一文件采集：拖拽 / 粘贴 / 双击选择
+  const { getRootProps, getInputProps, uploading, dragging } = useFileIntake({
+    accept: 'image/jpeg,image/png,image/gif,image/webp',
+    acceptTypes: ['image/'],
+    maxSize: 5 * 1024 * 1024,
+    successMsg: '',
+    onUploaded: async (results) => {
+      let ok = 0
+      for (const r of results) {
+        try {
+          await equipmentImageApi.save(equipmentId, {
+            imageType: uploadTypeRef.current,
+            fileName: r.fileName,
+            fileUrl: r.url,
+            fileSize: r.fileSize,
+          })
+          ok++
+        } catch { message.error(`「${r.fileName}」保存失败`) }
+      }
+      if (ok > 0) { message.success(`成功上传 ${ok} 张图片`); await loadImages() }
+    },
+  })
 
   const handleSetCover = async (img) => {
     try { await equipmentImageApi.setCover(img.id); message.success('已设为封面'); await loadImages() }
@@ -198,17 +201,19 @@ function ImageTabContent({ equipmentId }) {
             <EyeOutlined style={{ color: '#fff', fontSize: 18, cursor: 'pointer' }}
               onClick={() => { setPreviewSrc(img.fileUrl); setPreviewOpen(true) }} />
           </Tooltip>
-          {showCover && !img.isCover && (
+          {canUpdate && showCover && !img.isCover && (
             <Tooltip title="设为封面">
               <StarOutlined style={{ color: '#faad14', fontSize: 18, cursor: 'pointer' }}
                 onClick={() => handleSetCover(img)} />
             </Tooltip>
           )}
-          <Popconfirm title="确认删除此图片？" onConfirm={() => handleDelete(img)} okType="danger" okText="删除" cancelText="取消">
-            <Tooltip title="删除">
-              <DeleteOutlined style={{ color: '#ff4d4f', fontSize: 18, cursor: 'pointer' }} />
-            </Tooltip>
-          </Popconfirm>
+          {canDelete && (
+            <Popconfirm title="确认删除此图片？" onConfirm={() => handleDelete(img)} okType="danger" okText="删除" cancelText="取消">
+              <Tooltip title="删除">
+                <DeleteOutlined style={{ color: '#ff4d4f', fontSize: 18, cursor: 'pointer' }} />
+              </Tooltip>
+            </Popconfirm>
+          )}
         </div>
       </div>
       {img.isCover && (
@@ -223,24 +228,32 @@ function ImageTabContent({ equipmentId }) {
   )
 
   return (
-    <Spin spinning={loading}>
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20,
-        padding: '12px 16px', background: '#fafafa', border: '1px dashed #d9d9d9', borderRadius: 8
-      }}>
+    <Spin spinning={loading} tabIndex={0} onPaste={getRootProps().onPaste}>
+      {canUpload && (
+      <div
+        onDragOver={getRootProps().onDragOver}
+        onDragEnter={getRootProps().onDragEnter}
+        onDragLeave={getRootProps().onDragLeave}
+        onDrop={getRootProps().onDrop}
+        onDoubleClick={getRootProps().onDoubleClick}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20,
+          padding: '12px 16px', background: dragging ? '#e6f7ff' : '#fafafa', border: `1px ${dragging ? 'dashed #1677ff' : 'dashed #d9d9d9'}`, borderRadius: 8, transition: 'all 0.2s'
+        }}
+      >
         <span style={{ fontSize: 13, color: '#555', whiteSpace: 'nowrap' }}>上传类型：</span>
         <Radio.Group value={uploadType} onChange={e => setUploadType(e.target.value)}>
           <Radio value="appearance">外观照片</Radio>
           <Radio value="nameplate">铭牌照片</Radio>
         </Radio.Group>
         <Button icon={uploading ? <LoadingOutlined /> : <UploadOutlined />} disabled={uploading}
-          onClick={() => fileInputRef.current?.click()}>
+          onClick={getRootProps().onDoubleClick}>
           {uploading ? '上传中...' : '选择图片上传'}
         </Button>
-        <Text type="secondary" style={{ fontSize: 12 }}>支持 JPG/PNG/WebP/GIF，单张不超过 5MB，可多选</Text>
-        <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp"
-          style={{ display: 'none' }} onChange={handleFileChange} />
+        <Text type="secondary" style={{ fontSize: 12 }}>支持 JPG/PNG/WebP/GIF，单张不超过 5MB，可拖拽、双击此区域或按 Ctrl+V 粘贴图片</Text>
+        <input {...getInputProps()} style={{ display: 'none' }} />
       </div>
+      )}
 
       <div style={{ marginBottom: 24 }}>
         <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -285,6 +298,7 @@ function ImageTabContent({ equipmentId }) {
 // ─── 详情面板 ────────────────────────────────────────────────────────────
 function DetailPanel({ detail, directChildCount, workshops, onEdit, onRefresh }) {
   const navigate = useNavigate()
+  const { hasPermission } = useAuth()
   if (!detail) return <Empty description="请在左侧选择设备" style={{ marginTop: 80 }} />
 
   const levelDepth = detail.levelDepth || 1
@@ -342,9 +356,11 @@ function DetailPanel({ detail, directChildCount, workshops, onEdit, onRefresh })
           <Button icon={<EyeOutlined />} size="small" onClick={() => navigate(`/equipment/${detail.id}`)}>
             进入详情页
           </Button>
-          <Button icon={<EditOutlined />} size="small" onClick={onEdit}>
-            编辑
-          </Button>
+          {hasPermission('equipment:update') && (
+            <Button icon={<EditOutlined />} size="small" onClick={onEdit}>
+              编辑
+            </Button>
+          )}
           <Button icon={<ReloadOutlined />} size="small" onClick={onRefresh}>
             刷新
           </Button>
@@ -425,6 +441,8 @@ function DetailPanel({ detail, directChildCount, workshops, onEdit, onRefresh })
 
 // ─── 文件夹管理面板 ────────────────────────────────────────────────────────
 function FolderPanel({ folderId, folderName, onRename, onAddSub, onDelete }) {
+  const { hasPermission } = useAuth()
+  const canArchive = hasPermission('equipment:archive')
   const isUncategorized = folderId === 0 || String(folderId) === '0'
   return (
     <div>
@@ -437,7 +455,7 @@ function FolderPanel({ folderId, folderName, onRename, onAddSub, onDelete }) {
       </div>
       <Card style={{ marginBottom: 16, borderRadius: 8 }}>
         <Space>
-          {!isUncategorized && (
+          {!isUncategorized && canArchive && (
             <>
               <Button icon={<EditOutlined />} onClick={() => onRename(folderName)}>重命名</Button>
               <Button icon={<PlusOutlined />} onClick={onAddSub}>新建子文件夹</Button>
@@ -445,6 +463,9 @@ function FolderPanel({ folderId, folderName, onRename, onAddSub, onDelete }) {
                 <Button danger icon={<DeleteOutlined />}>删除</Button>
               </Popconfirm>
             </>
+          )}
+          {!isUncategorized && !canArchive && (
+            <Text type="secondary">当前账号没有归档管理权限</Text>
           )}
           {isUncategorized && (
             <Text type="secondary">「未归档」是系统虚拟文件夹，收纳所有未归类设备，不可编辑或删除</Text>
@@ -459,6 +480,8 @@ function FolderPanel({ folderId, folderName, onRename, onAddSub, onDelete }) {
 export default function EquipmentTreeView() {
   const { message } = App.useApp()
   const navigate = useNavigate()
+  const { hasPermission } = useAuth()
+  const canArchive = hasPermission('equipment:archive')
   const [treeRaw, setTreeRaw] = useState([])
   const treeContainerRef = useRef(null)
   const [selectedId, setSelectedId] = useState(null)
@@ -648,6 +671,7 @@ export default function EquipmentTreeView() {
 
   // ─── 设备右键菜单项 ─────────────────────────────────────────────────────
   const getDeviceMenuItems = (nodeData) => {
+    if (!canArchive) return []
     const isTopLevel = !nodeData.parentId || String(nodeData.parentId) === '0'
     const childCount = countAllChildren(nodeData)
     const label = isTopLevel
@@ -903,6 +927,7 @@ export default function EquipmentTreeView() {
   // ─── 批量移动选中设备 ──────────────────────────────────────────────────
   // ─── 文件夹右键菜单项（对齐 CategoryTreePanel 模式） ─────────────────────
   const getFolderMenuItems = (node) => {
+    if (!canArchive) return []
     return [
       {
         key: 'create-sub',
@@ -1254,11 +1279,13 @@ export default function EquipmentTreeView() {
           <span style={{ fontSize: 12, color: '#8c8c8c' }}>
             {matchCount !== undefined ? `匹配 ${matchCount} / 共 ${totalRawCount} 台` : `共 ${totalRawCount} 台`}
           </span>
-          <Dropdown menu={{ items: [{ key: 'add-root', label: '创建根级归档文件夹', icon: <FolderAddOutlined />,
-            onClick: () => { setSelectedId(0); setSelectedFolderName('未归档'); setFolderAddVisible(true); setFolderAddName('') }
-          }]}} trigger={['click']}>
-            <PlusOutlined style={{ cursor: 'pointer', color: '#1677ff', fontSize: 14 }} />
-          </Dropdown>
+          {canArchive && (
+            <Dropdown menu={{ items: [{ key: 'add-root', label: '创建根级归档文件夹', icon: <FolderAddOutlined />,
+              onClick: () => { setSelectedId(0); setSelectedFolderName('未归档'); setFolderAddVisible(true); setFolderAddName('') }
+            }]}} trigger={['click']}>
+              <PlusOutlined style={{ cursor: 'pointer', color: '#1677ff', fontSize: 14 }} />
+            </Dropdown>
+          )}
         </div>
 
         {/* 设备树（Ant Design Tree，对齐 CategoryTreePanel） */}

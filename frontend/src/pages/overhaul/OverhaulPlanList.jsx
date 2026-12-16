@@ -10,6 +10,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 import dayjs from 'dayjs'
 import { overhaulApi } from '../../api/overhaul'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { RangePicker } = DatePicker
 const { Text } = Typography
@@ -28,6 +29,10 @@ const STATUS_LABEL_MAP = {
 const STATUS_OPTIONS = Object.entries(STATUS_LABEL_MAP).map(([value, label]) => ({ value, label }))
 
 export default function OverhaulPlanList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('overhaul:create')
+  const canUpdate = hasPermission('overhaul:update')
+  const canDelete = hasPermission('overhaul:delete')
   const { message } = App.useApp()
   const [plans, setPlans] = useState([])
   const [loading, setLoading] = useState(false)
@@ -201,18 +206,22 @@ export default function OverhaulPlanList() {
               onClick={() => navigate(`/overhaul/${record.id}`)}
             />
           </Tooltip>
-          <Tooltip title="编辑">
-            <Button size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Popconfirm
-            title="确定删除该计划及其所有检修项目和日报吗？"
-            onConfirm={() => handleDelete(record.id)}
-            okText="确定" cancelText="取消"
-          >
-            <Tooltip title="删除">
-              <Button danger size="small" icon={<DeleteOutlined />} />
+          {canUpdate && (
+            <Tooltip title="编辑">
+              <Button size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
             </Tooltip>
-          </Popconfirm>
+          )}
+          {canDelete && (
+            <Popconfirm
+              title="确定删除该计划及其所有检修项目和日报吗？"
+              onConfirm={() => handleDelete(record.id)}
+              okText="确定" cancelText="取消"
+            >
+              <Tooltip title="删除">
+                <Button danger size="small" icon={<DeleteOutlined />} />
+              </Tooltip>
+            </Popconfirm>
+          )}
         </Space>
       )
     },
@@ -241,11 +250,11 @@ export default function OverhaulPlanList() {
 
       <Card
         title={<><ProjectOutlined /> 检修计划管理</>}
-        extra={
+        extra={canCreate && (
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
             新建检修计划
           </Button>
-        }
+        )}
         styles={{ body: { padding: '12px 0' } }}
       >
         {/* 筛选栏 */}

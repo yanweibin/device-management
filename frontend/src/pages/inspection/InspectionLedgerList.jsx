@@ -10,6 +10,8 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { inspectionApi, INSPECTION_ITEM_TYPE } from '../../api/inspection'
 import { uploadApi } from '../../api'
+import { useFileIntake } from '../../hooks/useFileIntake'
+import { useAuth } from '../../contexts/AuthContext'
 import dayjs from 'dayjs'
 
 const PART_OPTIONS = ['叶片', '耐磨复合衬板', '蜗壳']
@@ -147,6 +149,12 @@ const colCellKey = (column, position) =>
   `${column?.part || ''}||${column?.measurePoint || ''}||${position || ''}`
 
 export default function InspectionLedgerList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('inspection:create')
+  const canUpdate = hasPermission('inspection:update')
+  const canDelete = hasPermission('inspection:delete')
+  const canExport = hasPermission('inspection:export')
+  const canConfig = hasPermission('inspection:config')
   const navigate = useNavigate()
   const [messageApi, contextHolder] = message.useMessage()
   const [loading, setLoading] = useState(false)
@@ -616,22 +624,16 @@ export default function InspectionLedgerList() {
     focusPointCell(next.key, pt)
   }
 
-  // ===== 手写单照片上传 =====
-  const handlePhotoUpload = async (file) => {
-    try {
-      const res = await uploadApi.upload(file)
-      const url = res?.data?.url
-      if (url) {
-        setPhotos(ps => [...ps, url])
-        messageApi.success('照片上传成功')
-      } else {
-        messageApi.error('上传失败：未返回文件地址')
-      }
-    } catch (e) {
-      messageApi.error(e?.message || '照片上传失败')
-    }
-    return false // 阻止 Upload 默认上传行为
-  }
+  // ===== 照片上传：统一采集（点击 / 拖拽 / Ctrl+V 粘贴） =====
+  const photoZone = useFileIntake({
+    accept: 'image/*',
+    acceptTypes: ['image/'],
+    maxSize: 10 * 1024 * 1024,
+    typeErrorMsg: '仅支持上传图片',
+    successMsg: '照片上传成功',
+    onUploaded: (results) => setPhotos(ps => [...ps, ...results.map(r => r.url)]),
+  })
+  const handlePhotoUpload = (file) => { photoZone.intake([file]); return false }
 
   const removePhoto = (url) => {
     setPhotos(ps => ps.filter(p => p !== url))
@@ -754,6 +756,16 @@ export default function InspectionLedgerList() {
   }
 
   const handleImport = async (file) => {
+    // 统一校验：仅 Excel，单文件 ≤ 20MB
+    const ext = (file.name || '').slice(file.name.lastIndexOf('.')).toLowerCase()
+    if (!['.xlsx', '.xls'].includes(ext)) {
+      messageApi.error('仅支持 .xlsx / .xls 格式文件')
+      return false
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      messageApi.error('文件不能超过 20MB')
+      return false
+    }
     try {
       const res = await inspectionApi.importExcel(file)
       messageApi.success(`导入完成：新增 ${res.data?.recordCount || 0} 条测量记录、${res.data?.pointCount || 0} 个测点`)
@@ -805,11 +817,13 @@ export default function InspectionLedgerList() {
       render: (_, record) => (
         <Space size="small">
           <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => openView(record)}>查看</Button>
-          <Button type="link" size="small" onClick={() => openEdit(record)}>编辑</Button>
-          <Button type="link" size="small" icon={<DownloadOutlined />} onClick={() => handleExport(record)}>导出</Button>
-          <Popconfirm title="确定删除该条测量记录及其全部测点？" onConfirm={() => handleDelete(record.id)}>
-            <Button type="link" danger size="small">删除</Button>
-          </Popconfirm>
+          {canUpdate && <Button type="link" size="small" onClick={() => openEdit(record)}>编辑</Button>}
+          {canExport && <Button type="link" size="small" icon={<DownloadOutlined />} onClick={() => handleExport(record)}>导出</Button>}
+          {canDelete && (
+            <Popconfirm title="确定删除该条测量记录及其全部测点？" onConfirm={() => handleDelete(record.id)}>
+              <Button type="link" danger size="small">删除</Button>
+            </Popconfirm>
+          )}
         </Space>
       )
     }
@@ -1231,16 +1245,22 @@ export default function InspectionLedgerList() {
                 setPagination({ page: 1, pageSize: 20 })
                 setTimeout(() => loadData(1, 20), 0)
               }}>重置</Button>
-              <Upload beforeUpload={handleImport} showUploadList={false} accept=".xlsx,.xls">
-                <Button icon={<UploadOutlined />}>Excel导入</Button>
-              </Upload>
-              <Button icon={<SettingOutlined />} onClick={() => navigate('/inspection/config')}>配置与看板</Button>
-              <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新建测量</Button>
+              {canCreate && (
+                <Upload beforeUpload={handleImport} showUploadList={false} accept=".xlsx,.xls">
+                  <Button icon={<UploadOutlined />}>Excel导入</Button>
+                </Upload>
+              )}
+              {canConfig && (
+                <Button icon={<SettingOutlined />} onClick={() => navigate('/inspection/config')}>配置与看板</Button>
+              )}
+              {canCreate && (
+                <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新建测量</Button>
+              )}
             </Space>
           </Col>
         </Row>
 
-        {selectedRowKeys.length > 0 && (
+        {canDelete && selectedRowKeys.length > 0 && (
           <div style={{ marginBottom: 12 }}>
             <Space>
               <span>已选 {selectedRowKeys.length} 条</span>
@@ -1258,7 +1278,7 @@ export default function InspectionLedgerList() {
           loading={loading}
           scroll={{ x: 1200 }}
           size="middle"
-          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          rowSelection={canDelete ? { selectedRowKeys, onChange: setSelectedRowKeys } : undefined}
           onChange={handleTableChange}
           pagination={{
             current: pagination.page,
@@ -1325,8 +1345,13 @@ export default function InspectionLedgerList() {
         {/* 手写单照片 */}
         <Row gutter={16} style={{ marginTop: 10 }}>
           <Col span={24}>
-            <div className="field-label">手写单照片（可多张）</div>
-            <Space size={8} wrap align="start">
+            <div className="field-label">手写单照片（可多张，支持拖拽 / 双击 / Ctrl+V 粘贴）</div>
+            <div
+              {...photoZone.getRootProps()}
+              style={{ border: `1px dashed ${photoZone.dragging ? '#1677ff' : 'transparent'}`, borderRadius: 6, padding: 4, background: photoZone.dragging ? '#e6f7ff' : 'transparent' }}
+            >
+              <input {...photoZone.getInputProps()} style={{ display: 'none' }} />
+              <Space size={8} wrap align="start">
               {photos.map((url, i) => (
                 <div key={`${url}-${i}`} className="photo-item">
                   <Image
@@ -1348,7 +1373,8 @@ export default function InspectionLedgerList() {
                   <div style={{ fontSize: 12, color: '#999' }}>上传照片</div>
                 </div>
               </Upload>
-            </Space>
+              </Space>
+            </div>
           </Col>
         </Row>
 

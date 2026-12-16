@@ -4,6 +4,8 @@
  * 启动时通过 getOptionsBatch 一次性加载所有字段选项，
  * 各页面通过 useFieldOptions() hook 消费，替代 36 处独立的 getOptionsByField 调用。
  *
+ * 登录后才能访问字段库接口：未登录时不发起请求，登录后自动加载，退出登录时清空。
+ *
  * 用法：
  *   const { getOptions, getTree, loading, refresh } = useFieldOptions()
  *   const catOpts = getOptions('equipment.category')  // → [{value, label}, ...]
@@ -12,6 +14,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { fieldOptionApi } from '../api'
+import { useAuth } from './AuthContext'
 
 const FieldOptionContext = createContext(null)
 
@@ -31,9 +34,9 @@ const FIELD_CODES = [
   'special_equipment.attachment_status',
   'special_equipment.calibration_result',
   'special_equipment.category',
+  'special_equipment.forklift_type',
   'special_equipment.boiler_type',
   'special_equipment.boiler_inspection_type',
-  'special_equipment.boiler_internal_nature',
 ]
 
 /** 将 getOptionsBatch 返回的原始数据转为 Cascader 树 */
@@ -47,9 +50,10 @@ function buildCascaderTree(nodes) {
 }
 
 export function FieldOptionProvider({ children }) {
+  const { isAuthenticated } = useAuth()
   const [rawOptions, setRawOptions] = useState({})
   const [treeCache, setTreeCache] = useState({})
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
 
   const loadOptions = useCallback(async () => {
     try {
@@ -73,8 +77,14 @@ export function FieldOptionProvider({ children }) {
   }, [])
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setRawOptions({})
+      setTreeCache({})
+      setLoading(false)
+      return
+    }
     loadOptions()
-  }, [loadOptions])
+  }, [isAuthenticated, loadOptions])
 
   /** 获取单个字段的选项列表（替代 getOptionsByField） */
   const getOptions = useCallback((fieldCode) => {

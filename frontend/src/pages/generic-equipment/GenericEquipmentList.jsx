@@ -12,14 +12,23 @@ import {
   WarningOutlined
 } from '@ant-design/icons'
 import { genericEquipmentApi, equipmentReferenceApi } from '../../api'
+import { useFileIntake } from '../../hooks/useFileIntake'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 import GenericEquipmentForm from './GenericEquipmentForm'
 import SyncPreviewModal from './SyncPreviewModal'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Text } = Typography
 
 export default function GenericEquipmentList() {
   const { message } = App.useApp()
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('generic_equipment:create')
+  const canUpdate = hasPermission('generic_equipment:update')
+  const canDelete = hasPermission('generic_equipment:delete')
+  const canExport = hasPermission('generic_equipment:export')
+  const canImport = hasPermission('generic_equipment:import')
+  const canSync = hasPermission('generic_equipment:sync')
   const [loading, setLoading] = useState(false)
   const [dataSource, setDataSource] = useState([])
   const [total, setTotal] = useState(0)
@@ -225,7 +234,15 @@ export default function GenericEquipmentList() {
     }
   }
 
+  const { validateFiles } = useFileIntake({
+    acceptExts: ['.xlsx', '.xls'],
+    maxSize: 20 * 1024 * 1024,
+    typeErrorMsg: '仅支持 .xlsx / .xls 格式文件',
+    sizeErrorMsg: '文件不能超过 {max}',
+  })
   const handleFileUpload = async (file) => {
+    const { errors } = validateFiles([file])
+    if (errors.length) { errors.forEach(e => message.error(e)); return false }
     setImportLoading(true)
     try {
       const res = await genericEquipmentApi.previewImport(file)
@@ -354,22 +371,28 @@ export default function GenericEquipmentList() {
         <Space size="small">
           <Button type="link" size="small" icon={<EditOutlined />}
             onClick={() => handleView(record)}>查看</Button>
-          <Button type="link" size="small" icon={<EditOutlined />}
-            onClick={() => handleEdit(record)}>编辑</Button>
+          {canUpdate && (
+            <Button type="link" size="small" icon={<EditOutlined />}
+              onClick={() => handleEdit(record)}>编辑</Button>
+          )}
           <Button type="link" size="small" icon={<LinkOutlined />}
             onClick={() => handleViewReferences(record)}
             disabled={!record.referenceCount}>引用设备</Button>
-          <Button type="link" size="small" icon={<SyncOutlined />}
-            onClick={() => handleSync(record)}
-            disabled={!record.referenceCount}>参数同步</Button>
-          <Popconfirm
-            title="确认删除"
-            description={`确定要删除「${record.name}」吗？`}
-            onConfirm={() => handleDelete(record.id)}
-            okType="danger"
-          >
-            <Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button>
-          </Popconfirm>
+          {canSync && (
+            <Button type="link" size="small" icon={<SyncOutlined />}
+              onClick={() => handleSync(record)}
+              disabled={!record.referenceCount}>参数同步</Button>
+          )}
+          {canDelete && (
+            <Popconfirm
+              title="确认删除"
+              description={`确定要删除「${record.name}」吗？`}
+              onConfirm={() => handleDelete(record.id)}
+              okType="danger"
+            >
+              <Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button>
+            </Popconfirm>
+          )}
         </Space>
       )
     }
@@ -408,10 +431,10 @@ export default function GenericEquipmentList() {
           <Button onClick={handleReset} icon={<ReloadOutlined />}>重置</Button>
         </Space>
         <Space>
-          <Button icon={<ExportOutlined />} onClick={handleExport}>导出</Button>
-          <Button icon={<ImportOutlined />} onClick={handleImportOpen}>导入</Button>
+          {canExport && <Button icon={<ExportOutlined />} onClick={handleExport}>导出</Button>}
+          {canImport && <Button icon={<ImportOutlined />} onClick={handleImportOpen}>导入</Button>}
           <Button icon={<WarningOutlined />} onClick={handleDuplicateCheck}>冗余检测</Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新建通用设备</Button>
+          {canCreate && <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新建通用设备</Button>}
         </Space>
       </div>
 

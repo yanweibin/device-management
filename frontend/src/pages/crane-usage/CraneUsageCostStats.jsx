@@ -10,6 +10,7 @@ import dayjs from 'dayjs'
 import { craneUsageApi } from '../../api/craneUsage'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 import { calcRecordSettlement, formatMoney, resolveCranePrice } from '../../utils/cranePricing'
+import { useAuth } from '../../contexts/AuthContext'
 
 /** 从分组树中平铺收集所有记录 */
 function collectRecords(nodes) {
@@ -68,6 +69,8 @@ function downloadCsv(filename, rows) {
 const BAR_COLORS = ['#1677ff', '#52c41a', '#722ed1', '#fa8c16', '#eb2f96', '#13c2c2', '#faad14', '#2f54eb']
 
 export default function CraneUsageCostStats() {
+  const { hasPermission } = useAuth()
+  const canExport = hasPermission('crane_usage:export')
   const { getOptions } = useFieldOptions()
   const [messageApi, contextHolder] = message.useMessage()
   const [loading, setLoading] = useState(false)
@@ -287,7 +290,7 @@ export default function CraneUsageCostStats() {
           <Col>
             <Space>
               <Button icon={<ReloadOutlined />} onClick={loadData}>刷新</Button>
-              <Button type="primary" icon={<DownloadOutlined />} onClick={handleExport}>导出报表</Button>
+              {canExport && <Button type="primary" icon={<DownloadOutlined />} onClick={handleExport}>导出报表</Button>}
             </Space>
           </Col>
         </Row>

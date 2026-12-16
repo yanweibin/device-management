@@ -10,6 +10,7 @@ import {
 import { useParams, useNavigate } from 'react-router-dom'
 import dayjs from 'dayjs'
 import { overhaulApi } from '../../api/overhaul'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Text, Title } = Typography
 
@@ -29,6 +30,8 @@ const TYPE_MAP = {
 }
 
 export default function SparePartsPage() {
+  const { hasPermission } = useAuth()
+  const canUpdate = hasPermission('overhaul:update')
   const { id } = useParams()
   const navigate = useNavigate()
   const { message } = App.useApp()
@@ -262,6 +265,7 @@ export default function SparePartsPage() {
       fixed: 'right',
       render: (_, record) => {
         const isEditing = editingId === record.id
+        if (!canUpdate) return <Text type="secondary">-</Text>
         if (isEditing) {
           return (
             <Space size={4}>

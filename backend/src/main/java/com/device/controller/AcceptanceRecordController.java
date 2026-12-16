@@ -1,20 +1,26 @@
 package com.device.controller;
 
 import com.device.common.Result;
+import com.device.entity.AcceptanceAttachment;
 import com.device.entity.AcceptanceRecord;
+import com.device.mapper.AcceptanceAttachmentMapper;
 import com.device.service.AcceptanceExportService;
 import com.device.service.AcceptanceRecordService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.net.URLEncoder;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -28,7 +34,15 @@ public class AcceptanceRecordController {
 
     private final AcceptanceRecordService acceptanceRecordService;
     private final AcceptanceExportService acceptanceExportService;
+    private final AcceptanceAttachmentMapper acceptanceAttachmentMapper;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Value("${file.upload-dir}")
+    private String uploadBaseDir;
+
+    /** 独立验收单附件目录（与检修项目的 uploads/acceptance/ 区分，避免串数据） */
+    private static final String ATTACH_DIR = "uploads/acceptance-record/";
+    private static final long ATTACH_MAX_SIZE = 20L * 1024 * 1024;
 
     @GetMapping("/{id}")
     public Result<AcceptanceRecord> getById(@PathVariable Long id) {
@@ -53,8 +67,65 @@ public class AcceptanceRecordController {
 
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
+        // 一并清理该验收单的附件（文件 + 记录）
+        List<AcceptanceAttachment> atts = acceptanceAttachmentMapper.selectList(
+                new LambdaQueryWrapper<AcceptanceAttachment>().eq(AcceptanceAttachment::getRecordId, id));
+        for (AcceptanceAttachment att : atts) {
+            deleteAttachmentFile(att);
+            acceptanceAttachmentMapper.deleteById(att.getId());
+        }
         acceptanceRecordService.removeById(id);
         return Result.ok();
+    }
+
+    // ==================== 验收附件（PDF） ====================
+
+    @PostMapping("/{id}/attachments")
+    public Result<AcceptanceAttachment> uploadAttachment(@PathVariable Long id,
+            @RequestParam("file") MultipartFile file) throws Exception {
+        AcceptanceRecord record = acceptanceRecordService.getById(id);
+        if (record == null) return Result.fail("验收单不存在");
+
+        String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "验收单附件.pdf";
+        String ext = "";
+        int dotIdx = originalName.lastIndexOf('.');
+        if (dotIdx >= 0) ext = originalName.substring(dotIdx + 1).toLowerCase();
+        if (!"pdf".equals(ext)) return Result.fail("仅支持 PDF 文件");
+        if (file.getSize() > ATTACH_MAX_SIZE) return Result.fail("文件不能超过 20MB");
+
+        String dirPath = uploadBaseDir + "/acceptance-record/";
+        java.io.File dir = new java.io.File(dirPath);
+        if (!dir.exists()) dir.mkdirs();
+        String storedName = System.currentTimeMillis() + "_" + originalName;
+        file.transferTo(new java.io.File(dirPath + storedName));
+
+        AcceptanceAttachment att = new AcceptanceAttachment();
+        att.setRecordId(id);
+        att.setPlanId(record.getPlanId());
+        att.setFileName(originalName);
+        att.setFilePath(ATTACH_DIR + storedName);
+        att.setFileSize(file.getSize());
+        acceptanceAttachmentMapper.insert(att);
+        return Result.ok(att);
+    }
+
+    @GetMapping("/{id}/attachments")
+    public Result<List<AcceptanceAttachment>> listAttachments(@PathVariable Long id) {
+        List<AcceptanceAttachment> list = acceptanceAttachmentMapper.selectList(
+                new LambdaQueryWrapper<AcceptanceAttachment>()
+                        .eq(AcceptanceAttachment::getRecordId, id)
+                        .likeRight(AcceptanceAttachment::getFilePath, ATTACH_DIR)
+                        .orderByDesc(AcceptanceAttachment::getId));
+        return Result.ok(list);
+    }
+
+    /** 删除物理文件，忽略失败（记录删除优先） */
+    private void deleteAttachmentFile(AcceptanceAttachment att) {
+        try {
+            if (att.getFilePath() != null && att.getFilePath().startsWith("uploads/")) {
+                new java.io.File(uploadBaseDir + att.getFilePath().substring("uploads".length())).delete();
+            }
+        } catch (Exception ignored) {}
     }
 
     /**

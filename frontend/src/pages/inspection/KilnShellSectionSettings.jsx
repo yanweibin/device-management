@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Card, Button, Space, Tag, message } from 'antd'
 import { SaveOutlined, UndoOutlined, ReloadOutlined } from '@ant-design/icons'
 import KilnShellSectionEditor from './KilnShellSectionEditor'
+import { useAuth } from '../../contexts/AuthContext'
 import {
   loadGlobalSectionSettings, saveSectionDefs, clearSavedSectionDefs,
   saveNotes, clearSavedNotes, defsToDraft, sameDefs, DEFAULT_SECTIONS, DEFAULT_NOTES
@@ -16,6 +17,8 @@ import {
 // 落盘在 localStorage（无后端表）：SECTION_DEFS_KEY + NOTES_KEY。
 // ============================================================
 export default function KilnShellSectionSettings() {
+  const { hasPermission } = useAuth()
+  const canConfig = hasPermission('inspection:config')
   const [messageApi, contextHolder] = message.useMessage()
   const [draftDefs, setDraftDefs] = useState([])
   const [draftNotes, setDraftNotes] = useState('')
@@ -72,8 +75,12 @@ export default function KilnShellSectionSettings() {
         extra={(
           <Space>
             <Button icon={<ReloadOutlined />} onClick={load}>放弃修改</Button>
-            <Button icon={<UndoOutlined />} onClick={handleReset}>恢复默认</Button>
-            <Button type="primary" icon={<SaveOutlined />} onClick={handleSave}>保存</Button>
+            {canConfig && (
+              <>
+                <Button icon={<UndoOutlined />} onClick={handleReset}>恢复默认</Button>
+                <Button type="primary" icon={<SaveOutlined />} onClick={handleSave}>保存</Button>
+              </>
+            )}
           </Space>
         )}
       >
@@ -82,6 +89,7 @@ export default function KilnShellSectionSettings() {
           onDefsChange={setDraftDefs}
           notes={draftNotes}
           onNotesChange={setDraftNotes}
+          readOnly={!canConfig}
         />
       </Card>
     </div>

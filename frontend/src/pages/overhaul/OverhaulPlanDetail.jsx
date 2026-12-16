@@ -26,6 +26,7 @@ import PartsScheduling from './PartsScheduling'
 import AcceptanceModal from './AcceptanceModal'
 import ConstructionNoticeModal from './ConstructionNoticeModal'
 import ConstructionNoticePanel from './ConstructionNoticePanel'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Title, Text } = Typography
 const { TextArea } = Input
@@ -545,8 +546,14 @@ function DailyLogDrawer({ open, item, displayName, editingLog, backfillDate, onC
     return () => document.removeEventListener('paste', onPaste)
   }, [open, fileList])
 
-  const handleFileChange = ({ fileList: newList }) => {
-    // 用功能更新合并：外部手动添加的条目（如 handleDropFiles）不应被 Upload 内部状态覆盖
+  const handleFileChange = ({ file, fileList: newList }) => {
+    // 删除：Upload 传回的 newList 已移除该项，必须直接采用；
+    // 若仍走下方"以旧列表为底合并"的逻辑，被删条目会从 prev 中复活，导致删除无效。
+    if (file?.status === 'removed') {
+      setFileList(newList)
+      return
+    }
+    // 非删除场景：用功能更新合并，外部手动添加的条目（如粘贴/拖拽上传）不应被 Upload 内部状态覆盖
     setFileList(prev => {
       const prevMap = new Map(prev.map(f => [f.uid, f]))
       for (const f of newList) {
@@ -1156,6 +1163,10 @@ function DoneAttachments({ itemId }) {
 }
 
 function DraggableCard({ item, phase, hasNotice, hasPermit, onOpenDrawer, onOpenParts, onOpenNotice, onOpenAcceptance, onOpenPermit, onOpenDailyLogs, onPhaseChange, getDisplayName }) {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('overhaul:create')
+  const canUpdate = hasPermission('overhaul:update')
+  const canAcceptance = hasPermission('acceptance:create')
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: item.id, disabled: item.phase === 'done' })
   const style = {
     marginBottom: 8,
@@ -1221,20 +1232,22 @@ function DraggableCard({ item, phase, hasNotice, hasPermit, onOpenDrawer, onOpen
                 <Tooltip title="施工通知单"><Button size="small" type="text" icon={<FileTextOutlined />} onClick={(e) => { e.stopPropagation(); onOpenNotice() }} /></Tooltip>
               </>
             )}
-            {item.phase === 'working' && (
+            {item.phase === 'working' && canCreate && (
               <Tooltip title="录入日报"><Button size="small" type="text" icon={<CameraOutlined />} onClick={(e) => { e.stopPropagation(); onOpenDrawer() }} /></Tooltip>
             )}
-            {item.phase === 'acceptance' && (
+            {item.phase === 'acceptance' && canAcceptance && (
               <Tooltip title="验收"><Button size="small" type="text" icon={<CheckCircleOutlined />} onClick={(e) => { e.stopPropagation(); onOpenAcceptance() }} /></Tooltip>
             )}
-            <Dropdown
-              menu={{
-                items: PHASES.filter(p => p.key !== (item.phase || 'prepare')).map(p => ({ key: p.key, label: `移至 ${p.title}` })),
-                onClick: ({ key, domEvent }) => { domEvent.stopPropagation(); onPhaseChange(item.id, key) },
-              }}
-            >
-              <Button size="small" type="text" icon={<ClockCircleOutlined />} />
-            </Dropdown>
+            {canUpdate && (
+              <Dropdown
+                menu={{
+                  items: PHASES.filter(p => p.key !== (item.phase || 'prepare')).map(p => ({ key: p.key, label: `移至 ${p.title}` })),
+                  onClick: ({ key, domEvent }) => { domEvent.stopPropagation(); onPhaseChange(item.id, key) },
+                }}
+              >
+                <Button size="small" type="text" icon={<ClockCircleOutlined />} />
+              </Dropdown>
+            )}
           </div>
         }
       >
@@ -1305,6 +1318,13 @@ function DraggableCard({ item, phase, hasNotice, hasPermit, onOpenDrawer, onOpen
 
 // ===================== 主页面 =====================
 export default function OverhaulPlanDetail() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('overhaul:create')
+  const canUpdate = hasPermission('overhaul:update')
+  const canDelete = hasPermission('overhaul:delete')
+  const canExport = hasPermission('overhaul:export')
+  const canSpareExport = hasPermission('spare_parts_overview:export')
+  const canNoticeExport = hasPermission('notices:export')
   const { id } = useParams()
   const navigate = useNavigate()
   const { message } = App.useApp()
@@ -2425,20 +2445,26 @@ export default function OverhaulPlanDetail() {
           <Tooltip title="查看详情">
             <Button size="small" icon={<EyeOutlined />} onClick={() => setDetailItem(record)} />
           </Tooltip>
-          <Tooltip title="录入日报">
-            <Button
-              type="primary" size="small" icon={<CameraOutlined />}
-              onClick={() => handleOpenDailyLog(record)}
-            />
-          </Tooltip>
-          <Tooltip title="编辑项目">
-            <Button size="small" icon={<EditOutlined />} onClick={() => handleEditItem(record)} />
-          </Tooltip>
-          <Popconfirm title="确认删除此检修项目及其所有日报？" onConfirm={() => handleDeleteItem(record.id)}>
-            <Tooltip title="删除">
-              <Button danger size="small" icon={<DeleteOutlined />} />
+          {canCreate && (
+            <Tooltip title="录入日报">
+              <Button
+                type="primary" size="small" icon={<CameraOutlined />}
+                onClick={() => handleOpenDailyLog(record)}
+              />
             </Tooltip>
-          </Popconfirm>
+          )}
+          {canUpdate && (
+            <Tooltip title="编辑项目">
+              <Button size="small" icon={<EditOutlined />} onClick={() => handleEditItem(record)} />
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Popconfirm title="确认删除此检修项目及其所有日报？" onConfirm={() => handleDeleteItem(record.id)}>
+              <Tooltip title="删除">
+                <Button danger size="small" icon={<DeleteOutlined />} />
+              </Tooltip>
+            </Popconfirm>
+          )}
         </Space>
       )
     },
@@ -2495,13 +2521,15 @@ export default function OverhaulPlanDetail() {
                   <Button icon={<ToolOutlined />} onClick={() => setActiveTab('spare-parts')}>
                     备品备件总览
                   </Button>
-                  <Button
-                    type="primary"
-                    icon={<FileExcelOutlined />}
-                    onClick={handleExport}
-                  >
-                    导出日报Excel
-                  </Button>
+                  {canExport && (
+                    <Button
+                      type="primary"
+                      icon={<FileExcelOutlined />}
+                      onClick={handleExport}
+                    >
+                      导出日报Excel
+                    </Button>
+                  )}
                 </Space>
               </Col>
             </Row>
@@ -2512,11 +2540,11 @@ export default function OverhaulPlanDetail() {
       <Tabs
         activeKey={activeTab}
         onChange={setActiveTab}
-        tabBarExtraContent={
+        tabBarExtraContent={canCreate ? (
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAddItem}>
             添加检修项目
           </Button>
-        }
+        ) : null}
         items={[
           {
             key: 'gantt',
@@ -2616,15 +2644,21 @@ export default function OverhaulPlanDetail() {
                     共 {Object.keys(groupSparePartsByItem(sparePartsData)).length} 个项目，{sparePartsData.length} 条备品备件
                   </Text>
                   <Space>
-                    <Button type="primary" icon={<PlusOutlined />} onClick={() => setSparePartsItem({})}>
-                      添加备品备件
-                    </Button>
-                    <Button icon={<UndoOutlined />} onClick={discardAllParts}>
-                      放弃全部修改
-                    </Button>
-                    <Button icon={<DownloadOutlined />} onClick={handleExportSpareParts}>
-                      导出Excel
-                    </Button>
+                    {canUpdate && (
+                      <>
+                        <Button type="primary" icon={<PlusOutlined />} onClick={() => setSparePartsItem({})}>
+                          添加备品备件
+                        </Button>
+                        <Button icon={<UndoOutlined />} onClick={discardAllParts}>
+                          放弃全部修改
+                        </Button>
+                      </>
+                    )}
+                    {canSpareExport && (
+                      <Button icon={<DownloadOutlined />} onClick={handleExportSpareParts}>
+                        导出Excel
+                      </Button>
+                    )}
                   </Space>
                 </div>
 
@@ -2732,7 +2766,7 @@ export default function OverhaulPlanDetail() {
                                 const dirty = isRowDirty(r.id)
                                 return (
                                   <Space size={0}>
-                                    {dirty && (
+                                    {canUpdate && dirty && (
                                       <>
                                         <Tooltip title="保存">
                                           <Button type="link" size="small" icon={<SaveOutlined />} onClick={() => savePartRow(r.id)} />
@@ -2742,12 +2776,14 @@ export default function OverhaulPlanDetail() {
                                         </Tooltip>
                                       </>
                                     )}
-                                    <Popconfirm
-                                      title="确认删除此备品备件？"
-                                      onConfirm={() => confirmDeletePart(r.id)}
-                                    >
-                                      <Button danger size="small" icon={<DeleteOutlined />} />
-                                    </Popconfirm>
+                                    {canDelete && (
+                                      <Popconfirm
+                                        title="确认删除此备品备件？"
+                                        onConfirm={() => confirmDeletePart(r.id)}
+                                      >
+                                        <Button danger size="small" icon={<DeleteOutlined />} />
+                                      </Popconfirm>
+                                    )}
                                   </Space>
                                 )
                               }
@@ -3252,7 +3288,7 @@ export default function OverhaulPlanDetail() {
         footer={(_, { OkBtn, CancelBtn }) => (
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <div>
-              {savedPermitId && (
+              {savedPermitId && canNoticeExport && (
                 <Button icon={<DownloadOutlined />} onClick={handleExportPermit}>导出Word</Button>
               )}
             </div>

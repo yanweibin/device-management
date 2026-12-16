@@ -15,8 +15,15 @@ import AirTankForm from './AirTankForm'
 import { ActionIcon, ConfirmActionIcon } from './ActionIcon'
 import ImportModal from './ImportModal'
 import { getCalibrationStatus, WARN_DAYS } from '../../utils/specialEquipment'
+import { useAuth } from '../../contexts/AuthContext'
 
 export default function AirTankList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('air_tank:create')
+  const canUpdate = hasPermission('air_tank:update')
+  const canDelete = hasPermission('air_tank:delete')
+  const canImport = hasPermission('air_tank:import')
+  const canBind = hasPermission('air_tank:bind')
   const { getOptions } = useFieldOptions()
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState([])
@@ -277,10 +284,12 @@ export default function AirTankList() {
       render: (_, t) => (
         <Space size={2} onClick={(e) => e.stopPropagation()}>
           <ActionIcon icon={<EyeOutlined />} label="查看详情" onClick={() => openDetail(t)} />
-          <ActionIcon icon={<EditOutlined />} label="修改台账" onClick={() => openEditTank(t)} />
-          <ConfirmActionIcon icon={<DeleteOutlined />} label="删除储气罐"
-            title={`确定删除「${t.name || t.deviceNo}」？其绑定的安全阀/压力表将解除关联（不会被删除）`}
-            onConfirm={() => handleDeleteTank(t)} />
+          {canUpdate && <ActionIcon icon={<EditOutlined />} label="修改台账" onClick={() => openEditTank(t)} />}
+          {canDelete && (
+            <ConfirmActionIcon icon={<DeleteOutlined />} label="删除储气罐"
+              title={`确定删除「${t.name || t.deviceNo}」？其绑定的安全阀/压力表将解除关联（不会被删除）`}
+              onConfirm={() => handleDeleteTank(t)} />
+          )}
         </Space>
       ),
     },
@@ -307,14 +316,14 @@ export default function AirTankList() {
       title: '结论', dataIndex: 'calibrationResult', width: 70,
       render: (v) => v ? <Tag color={v === '合格' ? 'green' : (v === '报废' ? 'default' : 'orange')}>{resultMap[v] || v}</Tag> : '—',
     },
-    {
+    ...(canBind ? [{
       title: '操作', key: 'action', width: 72, fixed: 'right',
       render: (_, a) => (
         <ConfirmActionIcon icon={<DisconnectOutlined />} label="解除绑定"
           title="确定解除该绑定关系？"
           onConfirm={() => handleUnbind(noField === 'factoryNo' ? 'valve' : 'gauge', a.id)} />
       ),
-    },
+    }] : []),
   ]
 
   const bindColumns = [
@@ -412,19 +421,25 @@ export default function AirTankList() {
           <Col>
             <Space>
               <Button icon={<ReloadOutlined />} onClick={loadData}>刷新</Button>
-              <Button icon={<ImportOutlined />} onClick={handleImportPreset} loading={submitting}>导入预设数据</Button>
-              <Button icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>Excel 导入</Button>
-              <Popconfirm
-                title={`确定删除选中的 ${selectedRowKeys.length} 台储气罐？其绑定的安全阀/压力表将解除关联`}
-                onConfirm={handleBatchDelete}
-                disabled={selectedRowKeys.length === 0}
-              >
-                <Button danger icon={<DeleteOutlined />} disabled={selectedRowKeys.length === 0} loading={batchDeleting}
-                  aria-label={`批量删除选中的 ${selectedRowKeys.length} 台储气罐`}>
-                  批量删除{selectedRowKeys.length ? `（${selectedRowKeys.length}）` : ''}
-                </Button>
-              </Popconfirm>
-              <Button type="primary" icon={<PlusOutlined />} onClick={openCreateTank}>新增储气罐</Button>
+              {canImport && (
+                <>
+                  <Button icon={<ImportOutlined />} onClick={handleImportPreset} loading={submitting}>导入预设数据</Button>
+                  <Button icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>Excel 导入</Button>
+                </>
+              )}
+              {canDelete && (
+                <Popconfirm
+                  title={`确定删除选中的 ${selectedRowKeys.length} 台储气罐？其绑定的安全阀/压力表将解除关联`}
+                  onConfirm={handleBatchDelete}
+                  disabled={selectedRowKeys.length === 0}
+                >
+                  <Button danger icon={<DeleteOutlined />} disabled={selectedRowKeys.length === 0} loading={batchDeleting}
+                    aria-label={`批量删除选中的 ${selectedRowKeys.length} 台储气罐`}>
+                    批量删除{selectedRowKeys.length ? `（${selectedRowKeys.length}）` : ''}
+                  </Button>
+                </Popconfirm>
+              )}
+              {canCreate && <Button type="primary" icon={<PlusOutlined />} onClick={openCreateTank}>新增储气罐</Button>}
             </Space>
           </Col>
         </Row>
@@ -438,7 +453,7 @@ export default function AirTankList() {
           columns={tankColumns}
           dataSource={filtered}
           loading={loading}
-          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          rowSelection={canDelete ? { selectedRowKeys, onChange: setSelectedRowKeys } : undefined}
           pagination={{ pageSize: 20, showSizeChanger: false }}
           scroll={{ x: 1100 }}
           onRow={(r) => ({
@@ -478,13 +493,13 @@ export default function AirTankList() {
         onCancel={closeDetail}
         destroyOnHidden
         footer={[
-          <span key="edit"><ActionIcon icon={<EditOutlined />} label="修改台账"
-            disabled={!selectedTank} onClick={() => selectedTank && openEditTank(selectedTank)} /></span>,
-          <span key="del">
+          ...(canUpdate ? [<span key="edit"><ActionIcon icon={<EditOutlined />} label="修改台账"
+            disabled={!selectedTank} onClick={() => selectedTank && openEditTank(selectedTank)} /></span>] : []),
+          ...(canDelete ? [<span key="del">
             <ConfirmActionIcon icon={<DeleteOutlined />} label="删除储气罐" disabled={!selectedTank}
               title={`确定删除「${selectedTank?.name || ''}」？其绑定的安全阀/压力表将解除关联（不会被删除）`}
               onConfirm={() => { setDetailOpen(false); if (selectedTank) handleDeleteTank(selectedTank) }} />
-          </span>,
+          </span>] : []),
           <Button key="close" type="primary" onClick={closeDetail}>关闭</Button>,
         ]}
       >
@@ -503,7 +518,7 @@ export default function AirTankList() {
                 children: (
                   <div>
                     <Card type="inner" size="small" title={`安全阀（${valves.length}）`}
-                      extra={<Button size="small" type="primary" icon={<LinkOutlined />} onClick={() => openBind('valve')}>绑定安全阀</Button>}>
+                      extra={canBind && <Button size="small" type="primary" icon={<LinkOutlined />} onClick={() => openBind('valve')}>绑定安全阀</Button>}>
                       <Table
                         rowKey="id"
                         size="small"
@@ -515,7 +530,7 @@ export default function AirTankList() {
                       />
                     </Card>
                     <Card type="inner" size="small" title={`压力表（${gauges.length}）`} style={{ marginTop: 12 }}
-                      extra={<Button size="small" type="primary" icon={<LinkOutlined />} onClick={() => openBind('gauge')}>绑定压力表</Button>}>
+                      extra={canBind && <Button size="small" type="primary" icon={<LinkOutlined />} onClick={() => openBind('gauge')}>绑定压力表</Button>}>
                       <Table
                         rowKey="id"
                         size="small"

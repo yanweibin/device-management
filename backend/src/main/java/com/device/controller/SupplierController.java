@@ -84,11 +84,17 @@ public class SupplierController {
     @PostMapping
     @CacheEvict(value = "suppliers", allEntries = true)
     public Result<Void> create(@Valid @RequestBody PartnerDTO dto) {
+        // 单位名称唯一性校验（去除首尾空格后比较），重复时直接返回并阻止入库
+        Result<Void> nameError = checkNameDuplicate(dto.getName(), null);
+        if (nameError != null) {
+            return nameError;
+        }
+
         // 检查联系人身份证号唯一性
         validateContactsUniqueness(dto.getContacts(), null);
 
         Supplier supplier = new Supplier();
-        supplier.setName(dto.getName());
+        supplier.setName(dto.getName().strip());
         supplier.setRemark(dto.getRemark());
         supplierMapper.insert(supplier);
 
@@ -119,7 +125,13 @@ public class SupplierController {
             return Result.fail("合作单位不存在");
         }
 
-        supplier.setName(dto.getName());
+        // 单位名称唯一性校验（排除自身）
+        Result<Void> nameError = checkNameDuplicate(dto.getName(), id);
+        if (nameError != null) {
+            return nameError;
+        }
+
+        supplier.setName(dto.getName().strip());
         supplier.setRemark(dto.getRemark());
         supplier.setUpdatedAt(LocalDateTime.now());
         supplierMapper.updateById(supplier);
@@ -142,6 +154,31 @@ public class SupplierController {
         }
 
         return Result.ok();
+    }
+
+    /**
+     * 单位名称唯一性校验：去除首尾空格后比较。
+     *
+     * @param rawName   待保存的单位名称
+     * @param excludeId 编辑时排除自身 ID，新增时传 null
+     * @return 有重复（或名称为空）时返回带明确提示的失败 Result，否则返回 null
+     */
+    private Result<Void> checkNameDuplicate(String rawName, Long excludeId) {
+        String name = rawName == null ? "" : rawName.strip();
+        if (name.isEmpty()) {
+            return Result.fail(400, "单位名称不能为空");
+        }
+
+        boolean duplicated = supplierMapper.selectList(null).stream()
+                .filter(s -> excludeId == null || !excludeId.equals(s.getId()))
+                .map(Supplier::getName)
+                .filter(n -> n != null && !n.strip().isEmpty())
+                .anyMatch(n -> n.strip().equals(name));
+
+        if (duplicated) {
+            return Result.fail(409, "单位名称「" + name + "」已存在，请勿重复添加");
+        }
+        return null;
     }
 
     private void validateContactsUniqueness(List<PartnerContactDTO> contacts, Long partnerId) {

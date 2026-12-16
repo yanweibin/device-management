@@ -16,6 +16,7 @@ public class ContractItem {
     private BigDecimal quantity;
     private BigDecimal unitPrice;
     private String projectContent;
+    private String remark;
     private BigDecimal amount;
     private Integer sortOrder;
     @TableField(fill = FieldFill.INSERT)

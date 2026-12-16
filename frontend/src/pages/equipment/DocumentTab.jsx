@@ -14,7 +14,9 @@ import {
 } from '@ant-design/icons'
 import { genericDocumentApi } from '../../api/generic-document'
 import { uploadApi } from '../../api'
+import { useFileIntake } from '../../hooks/useFileIntake'
 import FilePreviewModal from '../../components/FilePreviewModal'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Text, Title } = Typography
 const { Dragger } = Upload
@@ -176,6 +178,10 @@ function LogModal({ open, documentId, onClose, ownerType = 'EQUIPMENT' }) {
 
 // ─── 主组件 ──────────────────────────────────────────────────────────────
 export default function DocumentTab({ equipmentId }) {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('equipment:create')
+  const canUpdate = hasPermission('equipment:update')
+  const canDelete = hasPermission('equipment:delete')
   const ownerType = 'EQUIPMENT'
   const [documents, setDocuments] = useState([])
   const [total, setTotal] = useState(0)
@@ -231,13 +237,15 @@ export default function DocumentTab({ equipmentId }) {
   useEffect(() => { loadDocuments(); loadTags() }, [loadDocuments, loadTags])
 
   // ─── 文件上传 ──────────────────────────────────────────────────────────
+  // 统一校验规则（与系统其他上传入口共用 useFileIntake）
+  const { validateFiles } = useFileIntake({
+    maxSize: 50 * 1024 * 1024,
+    sizeErrorMsg: '超过 50MB 已跳过',
+  })
+
   const doUploadFiles = async (files) => {
-    const maxSize = 50 * 1024 * 1024 // 50MB
-    const overSize = files.filter(f => f.size > maxSize)
-    if (overSize.length) {
-      message.warning(`${overSize.length} 个文件超过 50MB 已跳过`)
-    }
-    const validFiles = files.filter(f => f.size <= maxSize)
+    const { valid: validFiles, errors } = validateFiles(Array.from(files || []))
+    errors.forEach(e => message.warning(e))
     if (!validFiles.length) return
 
     setUploading(true)
@@ -409,6 +417,7 @@ export default function DocumentTab({ equipmentId }) {
           style={{ width: 110 }}
           value={tagId}
           allowClear
+          disabled={!canUpdate}
           onChange={v => handleTagChange(record.id, v || null)}
           options={tags.map(t => ({
             value: t.id,
@@ -425,9 +434,9 @@ export default function DocumentTab({ equipmentId }) {
         <Tooltip title={v === 'VIEW_ONLY' ? '仅查看（点击切换）' : '可下载（点击切换）'}>
           <Tag
             color={v === 'VIEW_ONLY' ? 'default' : 'success'}
-            style={{ cursor: 'pointer' }}
+            style={{ cursor: canUpdate ? 'pointer' : 'default' }}
             icon={v === 'VIEW_ONLY' ? <LockOutlined /> : <UnlockOutlined />}
-            onClick={() => handlePermissionToggle(record)}
+            onClick={() => { if (canUpdate) handlePermissionToggle(record) }}
           >
             {v === 'VIEW_ONLY' ? '仅看' : '可下'}
           </Tag>
@@ -453,10 +462,12 @@ export default function DocumentTab({ equipmentId }) {
             <Button size="small" type="text" icon={<DownloadOutlined />}
               onClick={() => handleDownload(record)} />
           </Tooltip>
-          <Tooltip title="重命名">
-            <Button size="small" type="text" icon={<EditOutlined />}
-              onClick={() => handleRenameOpen(record)} />
-          </Tooltip>
+          {canUpdate && (
+            <Tooltip title="重命名">
+              <Button size="small" type="text" icon={<EditOutlined />}
+                onClick={() => handleRenameOpen(record)} />
+            </Tooltip>
+          )}
           <Tooltip title="版本历史">
             <Button size="small" type="text" icon={<HistoryOutlined />}
               onClick={() => setVersionModal({ open: true, documentId: record.id })} />
@@ -465,16 +476,20 @@ export default function DocumentTab({ equipmentId }) {
             <Button size="small" type="text" icon={<AuditOutlined />}
               onClick={() => setLogModal({ open: true, documentId: record.id })} />
           </Tooltip>
-          <Tooltip title="上传新版本">
-            <Button size="small" type="text" icon={<PlusOutlined />}
-              onClick={() => handleVersionUploadOpen(record)} />
-          </Tooltip>
-          <Popconfirm title="确认删除此文档？" onConfirm={() => handleDelete(record)}
-            okType="danger" okText="删除" cancelText="取消">
-            <Tooltip title="删除">
-              <Button size="small" type="text" danger icon={<DeleteOutlined />} />
+          {canCreate && (
+            <Tooltip title="上传新版本">
+              <Button size="small" type="text" icon={<PlusOutlined />}
+                onClick={() => handleVersionUploadOpen(record)} />
             </Tooltip>
-          </Popconfirm>
+          )}
+          {canDelete && (
+            <Popconfirm title="确认删除此文档？" onConfirm={() => handleDelete(record)}
+              okType="danger" okText="删除" cancelText="取消">
+              <Tooltip title="删除">
+                <Button size="small" type="text" danger icon={<DeleteOutlined />} />
+              </Tooltip>
+            </Popconfirm>
+          )}
         </Space>
       )
     }
@@ -483,14 +498,16 @@ export default function DocumentTab({ equipmentId }) {
   return (
     <div>
       {/* 上传区域 */}
+      {canCreate && (
       <Card size="small" style={{ marginBottom: 16, borderRadius: 8 }}
         styles={{ body: { padding: 12 } }}>
         <div style={{
           border: '2px dashed #d9d9d9', borderRadius: 8,
           padding: '16px 24px', textAlign: 'center',
           background: '#fafafa', transition: 'border-color 0.3s',
-          cursor: uploading ? 'default' : 'pointer'
+          cursor: uploading ? 'default' : 'pointer', outline: 'none'
         }}
+          tabIndex={0}
           onDragOver={e => { e.preventDefault(); e.currentTarget.style.borderColor = '#1677ff' }}
           onDragLeave={e => { e.currentTarget.style.borderColor = '#d9d9d9' }}
           onDrop={e => {
@@ -502,6 +519,14 @@ export default function DocumentTab({ equipmentId }) {
             }
           }}
           onClick={() => !uploading && fileInputRef.current?.click()}
+          onPaste={(e) => {
+            if (uploading) return
+            const files = []
+            for (const item of (e.clipboardData?.items || [])) {
+              if (item.kind === 'file') { const f = item.getAsFile(); if (f) files.push(f) }
+            }
+            if (files.length) { e.preventDefault(); doUploadFiles(files) }
+          }}
         >
           {uploading ? (
             <div>
@@ -534,6 +559,7 @@ export default function DocumentTab({ equipmentId }) {
           />
         </div>
       </Card>
+      )}
 
       {/* 标签筛选 + 文档列表 */}
       <Card size="small" style={{ borderRadius: 8 }}>
@@ -554,9 +580,10 @@ export default function DocumentTab({ equipmentId }) {
               style={{ cursor: 'pointer' }}
               color={tagFilter === tag.id ? undefined : undefined}
               onClick={() => setTagFilter(tagFilter === tag.id ? null : tag.id)}
-              closable
+              closable={canDelete}
               onClose={(e) => {
                 e.preventDefault()
+                if (!canDelete) return
                 Modal.confirm({ title: `删除标签「${tag.tagName}」？`, content: '不会删除已关联的文档', onOk: () => genericDocumentApi.deleteTag(tag.id).then(() => loadTags()) })
               }}
             >
@@ -567,9 +594,11 @@ export default function DocumentTab({ equipmentId }) {
               )}
             </Tag>
           ))}
-          <Button type="dashed" size="small" icon={<PlusOutlined />}
-            onClick={() => { setNewTagName(''); setNewTagVisible(true) }}
-          >新建标签</Button>
+          {canCreate && (
+            <Button type="dashed" size="small" icon={<PlusOutlined />}
+              onClick={() => { setNewTagName(''); setNewTagVisible(true) }}
+            >新建标签</Button>
+          )}
         </div>
 
         {/* 文档表格 */}

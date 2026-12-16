@@ -360,6 +360,7 @@ const CraneUsageForm = forwardRef(function CraneUsageForm({ recordId, readOnly, 
     {
       title: '时长',
       width: SESSION_COLUMN_WIDTHS.duration,
+      align: 'center',
       onCell: () => ({ style: textCellWrapStyle }),
       render: (_, r) => {
         const d = calcDuration(r.startTime, r.endTime)
@@ -369,30 +370,33 @@ const CraneUsageForm = forwardRef(function CraneUsageForm({ recordId, readOnly, 
     {
       title: '开始照片',
       width: SESSION_COLUMN_WIDTHS.startPhoto,
+      align: 'center',
       render: (_, r) => (
         <PasteImageUpload
           value={r.startPhotoUrl}
           onChange={(v) => updateSession(r.key, 'startPhotoUrl', v)}
           disabled={readOnly}
-          height={64}
+          height={60}
         />
       )
     },
     {
       title: '结束照片',
       width: SESSION_COLUMN_WIDTHS.endPhoto,
+      align: 'center',
       render: (_, r) => (
         <PasteImageUpload
           value={r.endPhotoUrl}
           onChange={(v) => updateSession(r.key, 'endPhotoUrl', v)}
           disabled={readOnly}
-          height={64}
+          height={60}
         />
       )
     },
     {
       title: '',
       width: 42,
+      align: 'center',
       render: (_, r) => {
         if (readOnly) return null
         const disabled = !r.startPhotoUrl || !r.endPhotoUrl
@@ -414,6 +418,7 @@ const CraneUsageForm = forwardRef(function CraneUsageForm({ recordId, readOnly, 
     {
       title: '',
       width: SESSION_COLUMN_WIDTHS.deleteAction,
+      align: 'center',
       render: (_, r) => !readOnly && (
         <Tooltip title="删除">
           <Popconfirm title="确定删除该时段？" onConfirm={() => removeSession(r.key)}>

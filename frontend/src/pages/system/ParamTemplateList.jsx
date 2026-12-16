@@ -11,12 +11,20 @@ import {
   DownloadOutlined, FileExcelOutlined, ExpandOutlined, CompressOutlined
 } from '@ant-design/icons'
 import { paramTemplateApi, deviceCategoryApi, fieldOptionApi } from '../../api'
+import { useFileIntake } from '../../hooks/useFileIntake'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 import ParamTreeView from '../equipment/ParamTreeView'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Option } = Select
 
 export default function ParamTemplateList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('param_templates:create')
+  const canUpdate = hasPermission('param_templates:update')
+  const canDelete = hasPermission('param_templates:delete')
+  const canImport = hasPermission('param_templates:import')
+  const canExport = hasPermission('param_templates:export')
   const navigate = useNavigate()
   const { message } = App.useApp()
   const [data, setData] = useState([])
@@ -306,9 +314,18 @@ export default function ParamTemplateList() {
     }
   }
 
+  const { validateFiles } = useFileIntake({
+    acceptExts: ['.xlsx', '.xls'],
+    maxSize: 20 * 1024 * 1024,
+    typeErrorMsg: '仅支持 .xlsx / .xls 格式文件',
+    sizeErrorMsg: '文件不能超过 {max}',
+  })
+
   const handleImportExcel = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
+    const { errors } = validateFiles([file])
+    if (errors.length) { errors.forEach(err => message.error(err)); e.target.value = ''; return }
     setImportLoading(true)
     try {
       const res = await paramTemplateApi.importExcel(file)
@@ -406,12 +423,18 @@ export default function ParamTemplateList() {
             value={keyword} onChange={e => setKeyword(e.target.value)} onSearch={handleSearch} />
           <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>搜索</Button>
           <Button icon={<ReloadOutlined />} onClick={handleReset}>重置</Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => openModal(null, true)}>新增模板</Button>
-          <Button icon={<DownloadOutlined />} onClick={handleDownloadTemplate}>下载模板</Button>
-          <Button icon={<FileExcelOutlined />} loading={importLoading}
-            onClick={() => fileInputRef.current?.click()}>
-            Excel导入
-          </Button>
+          {canCreate && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => openModal(null, true)}>新增模板</Button>
+          )}
+          {canExport && (
+            <Button icon={<DownloadOutlined />} onClick={handleDownloadTemplate}>下载模板</Button>
+          )}
+          {canImport && (
+            <Button icon={<FileExcelOutlined />} loading={importLoading}
+              onClick={() => fileInputRef.current?.click()}>
+              Excel导入
+            </Button>
+          )}
           <input ref={fileInputRef} type="file" accept=".xlsx,.xls"
             style={{ display: 'none' }} onChange={handleImportExcel} />
         </Space>
@@ -422,17 +445,17 @@ export default function ParamTemplateList() {
             defaultExpandLevel={0}
             groupByStandardCode
             renderParamContent={renderParamContentForTree}
-            onEdit={(p) => openModal(p)}
-            onDelete={(p) => handleDeleteClick(p)}
-            onDeleteGroup={handleDeleteGroup}
-            onAddParam={({ fullPath, standardCode, isStandardCode }) => {
+            onEdit={canUpdate ? (p) => openModal(p) : undefined}
+            onDelete={canDelete ? (p) => handleDeleteClick(p) : undefined}
+            onDeleteGroup={canDelete ? handleDeleteGroup : undefined}
+            onAddParam={canCreate ? ({ fullPath, standardCode, isStandardCode }) => {
                 const record = { standardCategoryCode: standardCode }
                 if (!isStandardCode && fullPath && fullPath !== standardCode) {
                   record.paramGroup = fullPath.slice(fullPath.indexOf('>') + 1)
                 }
                 setStandardCategoryMode('input')
                 openModal(record, true)
-              }}
+              } : undefined}
             emptyText="暂无参数模板数据"
           />
         </div>

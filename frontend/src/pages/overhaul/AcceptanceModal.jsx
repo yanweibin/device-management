@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Modal, Form, Input, DatePicker, Button, message, Select, Row, Col, Upload, Space, Typography, InputNumber, Badge } from 'antd'
-import { UploadOutlined, EyeOutlined, InboxOutlined, DeleteOutlined, PlusOutlined, PictureOutlined } from '@ant-design/icons'
+import { EyeOutlined, InboxOutlined, DeleteOutlined, PlusOutlined, PictureOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { overhaulApi } from '../../api/overhaul'
 import { contractApi, fieldOptionApi } from '../../api/index'
 import ContractForm from '../contract/ContractForm'
+import { useAuth } from '../../contexts/AuthContext'
+import { useFileIntake } from '../../hooks/useFileIntake'
 
 const { Text, Link } = Typography
 const { Dragger } = Upload
@@ -17,6 +19,8 @@ const resolvePhotoUrl = (photoUrl) => {
 }
 
 export default function AcceptanceModal({ open, onClose, item, onSave }) {
+  const { hasPermission } = useAuth()
+  const canCreateContract = hasPermission('contract:create')
   const [form] = Form.useForm()
   const [contractOptions, setContractOptions] = useState([])
   const [contractItemOptions, setContractItemOptions] = useState([])
@@ -204,41 +208,20 @@ export default function AcceptanceModal({ open, onClose, item, onSave }) {
     } catch {}
   }
 
-  // 粘贴上传照片（支持 image/* 和 File 两种剪贴板格式）
-  const pastePhotos = (e) => {
-    const cd = e.clipboardData || (e.nativeEvent && e.nativeEvent.clipboardData)
-    if (!cd) return
-    const items = cd.items || []
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i]
-      // 标准 image/ 类型
-      if (item.type && item.type.startsWith('image/')) {
-        e.preventDefault()
-        const file = item.getAsFile()
-        if (file) addPhoto(file)
-        break
-      }
-      // 有些系统粘贴为 File 类型
-      if (item.kind === 'file') {
-        const file = item.getAsFile()
-        if (file && file.type && file.type.startsWith('image/')) {
-          e.preventDefault()
-          addPhoto(file)
-          break
-        }
-      }
-    }
-  }
+  // 统一照片采集：collectOnly 模式（仅校验+采集，压缩逻辑由 addPhoto 负责）
+  // globalPaste：弹窗打开期间任意位置 Ctrl+V 都能粘贴照片，不依赖焦点是否落在上传区
+  const { intake } = useFileIntake({
+    accept: 'image/*',
+    acceptTypes: ['image/'],
+    maxSize: 20 * 1024 * 1024,
+    collectOnly: true,
+    globalPaste: open && !contractModalOpen,
+    typeErrorMsg: '仅支持上传图片',
+    sizeErrorMsg: '单张图片不能超过 {max}',
+    onFiles: async (files) => { for (const f of files) await addPhoto(f) },
+  })
 
-  // 监听全局粘贴事件
-  useEffect(() => {
-    if (!open) return
-    const handler = pastePhotos
-    window.addEventListener('paste', handler)
-    return () => window.removeEventListener('paste', handler)
-  }, [open])
-
-  const handlePhotoUpload = (file) => { addPhoto(file); return false }
+  const handlePhotoUpload = (file) => { intake([file]); return false }
 
   const handleSave = async () => {
     const values = await form.validateFields()
@@ -261,41 +244,6 @@ export default function AcceptanceModal({ open, onClose, item, onSave }) {
     onSave(item.id, JSON.stringify(data))
   }
 
-  /** 导出验收单 Word */
-  const handleExport = async () => {
-    const values = form.getFieldsValue()
-    const exportData = {
-      施工单位: values.contractor || '',
-      负责人: values.leader || '',
-      工程名称: values.projectName || '',
-      合同编号: values.contractNo || '',
-      工程详细地址: values.address || '',
-      验收范围: values.quantity || '',
-      开工日期: values.startDate ? values.startDate.format('YYYY.MM.DD') : '',
-      竣工日期: values.endDate ? values.endDate.format('YYYY.MM.DD') : '',
-      验收日期: values.date ? values.date.format('YYYY.MM.DD') : '',
-      工程量: values.quantity || '',
-    }
-    // 照片（取 dataUrl）
-    uploadedPhotos.slice(0, 6).forEach((p, i) => {
-      exportData[`照片${i + 1}`] = p.dataUrl || ''
-    })
-    try {
-      const blob = await overhaulApi.exportAcceptance(item.id, exportData)
-      const url = window.URL.createObjectURL(new Blob([blob]))
-      const link = document.createElement('a')
-      link.href = url
-      const fname = (values.contractNo ? values.contractNo + '_' : '')
-        + (values.contractor ? values.contractor + '_' : '') + '验收单.docx'
-      link.download = fname
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      window.URL.revokeObjectURL(url)
-      message.success('导出成功')
-    } catch { message.error('导出失败') }
-  }
-
   return (
     <>
       <Modal
@@ -308,8 +256,7 @@ export default function AcceptanceModal({ open, onClose, item, onSave }) {
         destroyOnHidden
         width={720}
         footer={(_, { OkBtn, CancelBtn }) => (
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Button icon={<UploadOutlined />} onClick={handleExport}>导出验收单</Button>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <Space>
               <CancelBtn />
               <OkBtn />
@@ -335,9 +282,11 @@ export default function AcceptanceModal({ open, onClose, item, onSave }) {
                     />
                   </Form.Item>
                 </Col>
-                <Col flex="none">
-                  <Button icon={<PlusOutlined />} onClick={openContractModal}>添加合同</Button>
-                </Col>
+                {canCreateContract && (
+                  <Col flex="none">
+                    <Button icon={<PlusOutlined />} onClick={openContractModal}>添加合同</Button>
+                  </Col>
+                )}
               </Row>
             </Form.Item>
 
@@ -359,22 +308,21 @@ export default function AcceptanceModal({ open, onClose, item, onSave }) {
             </Row>
 
             <Row gutter={16}>
-              <Col span={8}>
+              <Col span={12}>
                 <Form.Item name="contractor" label="施工单位">
                   <Input placeholder="手动输入或自动填充" />
                 </Form.Item>
               </Col>
-              <Col span={8}>
+              <Col span={12}>
                 <Form.Item name="leader" label="负责人">
                   <Input placeholder="手动输入或自动填充" />
                 </Form.Item>
               </Col>
-              <Col span={8}>
-                <Form.Item name="quantity" label="工程量">
-                  <Input placeholder="手动输入或自动填充" />
-                </Form.Item>
-              </Col>
             </Row>
+
+            <Form.Item name="quantity" label="工程量">
+              <Input.TextArea placeholder="手动输入或自动填充，支持换行" autoSize={{ minRows: 2, maxRows: 6 }} />
+            </Form.Item>
 
             <Form.Item name="address" label="工程详细地址">
               <Input placeholder="工程详细地址" />

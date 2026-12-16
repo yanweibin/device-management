@@ -1,16 +1,22 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Table, Card, Input, Select, Button, Tag, DatePicker, Row, Col, Tooltip, message, Collapse, Space, Modal } from 'antd'
-import { SearchOutlined, ReloadOutlined, EyeOutlined, EditOutlined, LinkOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import { SearchOutlined, ReloadOutlined, EyeOutlined, EditOutlined, LinkOutlined, DeleteOutlined, PlusOutlined, DownloadOutlined } from '@ant-design/icons'
 import { overhaulApi } from '../../api/overhaul'
 import { emergencyRepairApi } from '../../api/emergencyRepair'
 import AcceptanceDetailModal from './AcceptanceDetailModal'
 import AcceptanceModal from './AcceptanceModal'
 import StandaloneAcceptanceModal from './StandaloneAcceptanceModal'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { RangePicker } = DatePicker
 
 export default function AcceptanceList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('acceptance:create')
+  const canUpdate = hasPermission('acceptance:update')
+  const canDelete = hasPermission('acceptance:delete')
+  const canExport = hasPermission('acceptance:export')
   const navigate = useNavigate()
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(false)
@@ -50,6 +56,46 @@ export default function AcceptanceList() {
         loadData()
       },
     })
+  }
+
+  // 统一导出：按来源分流（独立验收单按记录ID导出；检修/抢修按行内验收JSON组装导出）
+  const handleExport = async (r) => {
+    try {
+      let blob
+      let acc = {}
+      try { acc = JSON.parse(r.acceptance || '{}') } catch { acc = {} }
+      if (r.source === 'standalone') {
+        blob = await overhaulApi.exportAcceptanceRecord(r.recordId)
+      } else {
+        const exportData = {
+          施工单位: acc.contractor || r.contractor || '',
+          负责人: acc.leader || '',
+          工程名称: acc.projectName || '',
+          合同编号: acc.contractNo || '',
+          工程详细地址: acc.address || '',
+          验收范围: acc.quantity || '',
+          开工日期: acc.startDate || '',
+          竣工日期: acc.endDate || '',
+          验收日期: acc.date || '',
+          工程量: acc.quantity || '',
+        }
+        ;(acc.photos || []).slice(0, 6).forEach((p, i) => { exportData[`照片${i + 1}`] = p.dataUrl || '' })
+        blob = await overhaulApi.exportAcceptance(r.itemId, exportData)
+      }
+      const url = window.URL.createObjectURL(new Blob([blob]))
+      const link = document.createElement('a')
+      link.href = url
+      const no = acc.contractNo || r.contractNo || ''
+      const unit = acc.contractor || r.contractor || ''
+      link.download = `${no ? no + '_' : ''}${unit ? unit + '_' : ''}验收单.docx`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+      message.success('导出成功')
+    } catch (e) {
+      message.error('导出失败：' + (e?.message || '未知错误'))
+    }
   }
 
   // 按计划分组 → 按设备分组；抢修外协记录按 "抢修记录" 分组；独立验收单按 "独立验收单" 分组
@@ -93,7 +139,7 @@ export default function AcceptanceList() {
       render: (v, r) => v ? `${v} 至 ${r.planEndDate || ''}` : '-' },
     { title: '状态', dataIndex: 'statusLabel', width: 130,
       render: v => statusTag(v) },
-    { title: '操作', width: 180,
+    { title: '操作', width: 220,
       render: (_, r) => (
         <Space size="small">
           {r.source === 'emergency_repair' ? (
@@ -110,14 +156,22 @@ export default function AcceptanceList() {
           )}
           <Tooltip title="查看详情"><Button size="small" type="text" icon={<EyeOutlined />}
             onClick={() => { setDetailItem(r); setDetailModalOpen(true) }} /></Tooltip>
+          {canExport && (
+            <Tooltip title="导出验收单 Word"><Button size="small" type="text" icon={<DownloadOutlined />}
+              onClick={() => handleExport(r)} /></Tooltip>
+          )}
           {r.source === 'standalone' ? (
             <>
-              <Tooltip title="编辑验收单"><Button size="small" type="text" icon={<EditOutlined />}
-                onClick={() => { setStandaloneEditRecord(r); setStandaloneModalOpen(true) }} /></Tooltip>
-              <Tooltip title="删除"><Button size="small" type="text" danger icon={<DeleteOutlined />}
-                onClick={() => handleDeleteStandalone(r)} /></Tooltip>
+              {canUpdate && (
+                <Tooltip title="编辑验收单"><Button size="small" type="text" icon={<EditOutlined />}
+                  onClick={() => { setStandaloneEditRecord(r); setStandaloneModalOpen(true) }} /></Tooltip>
+              )}
+              {canDelete && (
+                <Tooltip title="删除"><Button size="small" type="text" danger icon={<DeleteOutlined />}
+                  onClick={() => handleDeleteStandalone(r)} /></Tooltip>
+              )}
             </>
-          ) : r.source !== 'emergency_repair' && (
+          ) : r.source !== 'emergency_repair' && canUpdate && (
             <Tooltip title="编辑验收单"><Button size="small" type="text" icon={<EditOutlined />}
               onClick={() => { setEditItem(r); setEditModalOpen(true) }} /></Tooltip>
           )}
@@ -151,8 +205,10 @@ export default function AcceptanceList() {
           <Col><RangePicker value={dateRange} onChange={d => setDateRange(d)} placeholder={['开始日期', '结束日期']} /></Col>
           <Col><Button type="primary" icon={<SearchOutlined />} onClick={loadData}>搜索</Button></Col>
           <Col><Button icon={<ReloadOutlined />} onClick={loadData} /></Col>
-          <Col><Button type="primary" icon={<PlusOutlined />}
-            onClick={() => { setStandaloneEditRecord(null); setStandaloneModalOpen(true) }}>新建验收单</Button></Col>
+          {canCreate && (
+            <Col><Button type="primary" icon={<PlusOutlined />}
+              onClick={() => { setStandaloneEditRecord(null); setStandaloneModalOpen(true) }}>新建验收单</Button></Col>
+          )}
         </Row>
       </Card>
 

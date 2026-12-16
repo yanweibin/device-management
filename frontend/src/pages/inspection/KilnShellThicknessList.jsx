@@ -10,12 +10,18 @@ import dayjs from 'dayjs'
 import { kilnShellApi } from '../../api/kilnShell'
 import KilnShellMeasureModal from './KilnShellMeasureModal'
 import { requestToSections, downloadExcel, printHtml } from './kilnShellShared'
+import { useAuth } from '../../contexts/AuthContext'
 
 // ============================================================
 // 窑筒体厚度测量 — 台账列表（首页）
 // 只展示已录入的测量台账；录入 / 查看 / 编辑在弹窗中进行
 // ============================================================
 export default function KilnShellThicknessList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('inspection:create')
+  const canUpdate = hasPermission('inspection:update')
+  const canDelete = hasPermission('inspection:delete')
+  const canExport = hasPermission('inspection:export')
   const [messageApi, contextHolder] = message.useMessage()
 
   const [data, setData] = useState([])
@@ -166,18 +172,24 @@ export default function KilnShellThicknessList() {
         <Space size="small">
           <Button type="link" size="small" icon={<EyeOutlined />}
             onClick={() => setModal({ open: true, mode: 'view', id: record.id })}>查看</Button>
-          <Button type="link" size="small" icon={<EditOutlined />}
-            onClick={() => setModal({ open: true, mode: 'edit', id: record.id })}>编辑</Button>
-          <Tooltip title="导出为 Excel（.xls）">
-            <Button type="link" size="small" icon={<DownloadOutlined />}
-              loading={rowBusyId === record.id}
-              onClick={() => handleExportRow(record, false)}>导出</Button>
-          </Tooltip>
+          {canUpdate && (
+            <Button type="link" size="small" icon={<EditOutlined />}
+              onClick={() => setModal({ open: true, mode: 'edit', id: record.id })}>编辑</Button>
+          )}
+          {canExport && (
+            <Tooltip title="导出为 Excel（.xls）">
+              <Button type="link" size="small" icon={<DownloadOutlined />}
+                loading={rowBusyId === record.id}
+                onClick={() => handleExportRow(record, false)}>导出</Button>
+            </Tooltip>
+          )}
           <Button type="link" size="small" icon={<PrinterOutlined />}
             onClick={() => handleExportRow(record, true)}>打印</Button>
-          <Popconfirm title="确定删除该条测量记录及其全部测点数据？" onConfirm={() => handleDelete(record.id)}>
-            <Button type="link" danger size="small">删除</Button>
-          </Popconfirm>
+          {canDelete && (
+            <Popconfirm title="确定删除该条测量记录及其全部测点数据？" onConfirm={() => handleDelete(record.id)}>
+              <Button type="link" danger size="small">删除</Button>
+            </Popconfirm>
+          )}
         </Space>
       )
     }
@@ -205,16 +217,18 @@ export default function KilnShellThicknessList() {
             <Button type="primary" icon={<ReloadOutlined />} onClick={handleSearch}>查询</Button>
             <Button onClick={handleReset}>重置</Button>
           </Space>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => setModal({ open: true, mode: 'create', id: null })}
-          >
-            新增测量
-          </Button>
+          {canCreate && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setModal({ open: true, mode: 'create', id: null })}
+            >
+              新增测量
+            </Button>
+          )}
         </Space>
 
-        {selectedRowKeys.length > 0 && (
+        {canDelete && selectedRowKeys.length > 0 && (
           <div style={{ marginBottom: 12 }}>
             <Space>
               <span>已选 {selectedRowKeys.length} 条</span>
@@ -235,7 +249,7 @@ export default function KilnShellThicknessList() {
           dataSource={data}
           loading={loading}
           scroll={{ x: 1250 }}
-          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          rowSelection={canDelete ? { selectedRowKeys, onChange: setSelectedRowKeys } : undefined}
           onChange={(pag) => loadData(pag.current, pag.pageSize)}
           pagination={{
             current: pagination.page,

@@ -19,7 +19,8 @@ export default function KilnShellSectionEditor({
   notes = '',
   onNotesChange,
   reversed = false,
-  noticeExtra = null
+  noticeExtra = null,
+  readOnly = false
 }) {
   // 抽屉/页面里的排列顺序跟随录入表格（录入态默认倒序 ⇒ 第1节在最后一行），序号仍用真实序号
   const rows = useMemo(() => {
@@ -77,7 +78,7 @@ export default function KilnShellSectionEditor({
             title: '筒体名称', width: 220,
             render: (_, r) => (
               <Input
-                size="small" value={r.name} placeholder="如 一档轮带"
+                size="small" value={r.name} placeholder="如 一档轮带" disabled={readOnly}
                 onChange={e => patch(r.id, 'name', e.target.value)}
               />
             )
@@ -86,7 +87,7 @@ export default function KilnShellSectionEditor({
             title: '占用行数', width: 100, align: 'center',
             render: (_, r) => (
               <InputNumber
-                size="small" min={1} max={6} style={{ width: '100%' }}
+                size="small" min={1} max={6} style={{ width: '100%' }} disabled={readOnly}
                 value={r.span}
                 onChange={v => patch(r.id, 'span', v || 1)}
               />
@@ -96,7 +97,7 @@ export default function KilnShellSectionEditor({
             title: '原厚度mm', width: 120,
             render: (_, r) => (
               <InputNumber
-                size="small" min={0} max={300} style={{ width: '100%' }}
+                size="small" min={0} max={300} style={{ width: '100%' }} disabled={readOnly}
                 value={r.originalThickness}
                 onChange={v => patch(r.id, 'originalThickness', v)}
               />
@@ -115,24 +116,27 @@ export default function KilnShellSectionEditor({
               )
             }
           },
-          {
+          ...(readOnly ? [] : [{
             title: '操作', width: 70, align: 'center',
             render: (_, r) => (
               <Popconfirm title="删除该节段？其已录入的实测值一并丢弃。" onConfirm={() => removeSection(r.id)}>
                 <Button type="text" danger size="small" icon={<DeleteOutlined />} />
               </Popconfirm>
             )
-          }
+          }])
         ]}
       />
-      <Button block type="dashed" icon={<PlusOutlined />} style={{ marginTop: 10 }} onClick={addSection}>
-        新增节段
-      </Button>
+      {!readOnly && (
+        <Button block type="dashed" icon={<PlusOutlined />} style={{ marginTop: 10 }} onClick={addSection}>
+          新增节段
+        </Button>
+      )}
 
       <Divider style={{ margin: '20px 0 14px' }}>底部说明文字</Divider>
       <Input.TextArea
         rows={7}
         value={notes}
+        readOnly={readOnly}
         onChange={e => onNotesChange(e.target.value)}
         placeholder="监测点定义及纵横方向测量说明"
       />

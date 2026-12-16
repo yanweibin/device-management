@@ -12,12 +12,14 @@ import {
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { equipmentApi, supplierApi, contractApi, equipmentImageApi, uploadApi, equipmentReferenceApi, fieldOptionApi } from '../../api'
+import { useFileIntake } from '../../hooks/useFileIntake'
 import { archiveFolderApi } from '../../api/archiveFolder'
 import ChildSelectorModal from './ChildSelectorModal'
 import ParamSection from './ParamSection'
 import GenericEquipmentPickerModal from '../generic-equipment/GenericEquipmentPickerModal'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 import DocumentUploader from './DocumentUploader'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Text } = Typography
 
@@ -34,6 +36,9 @@ function getPartType(category) {
 
 function ChildrenManager({ record, onAddChildSuccess, statusOptions = [], workshops = [], categoryOptions = [], unitOptions = [], processLocationTree = [], partTypeOptions = [] }) {
   const { message } = App.useApp()
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('equipment:create')
+  const canUpdate = hasPermission('equipment:update')
   const [children, setChildren] = useState([])
   const [loading, setLoading] = useState(false)
   const [selectorOpen, setSelectorOpen] = useState(false)  // 选择现有设备弹窗
@@ -123,10 +128,10 @@ function ChildrenManager({ record, onAddChildSuccess, statusOptions = [], worksh
 
   // 添加子设备下拉菜单项
   const addChildMenuItems = [
-    { key: 'selector', icon: <TeamOutlined />, label: '从现有设备选择', onClick: () => handleOpenSelector() },
-    { key: 'direct', icon: <EditOutlined />, label: '直接新增设备', onClick: () => setDirectCreateOpen(true) },
-    { key: 'generic', icon: <AppstoreAddOutlined />, label: '从通用设备库选取', onClick: () => setGenericPickerOpen(true) },
-  ]
+    canUpdate && { key: 'selector', icon: <TeamOutlined />, label: '从现有设备选择', onClick: () => handleOpenSelector() },
+    canCreate && { key: 'direct', icon: <EditOutlined />, label: '直接新增设备', onClick: () => setDirectCreateOpen(true) },
+    canCreate && { key: 'generic', icon: <AppstoreAddOutlined />, label: '从通用设备库选取', onClick: () => setGenericPickerOpen(true) },
+  ].filter(Boolean)
 
   // 按添加来源分组
   const fromCustom = children.filter(c => c.addSource === 'equipment_list')
@@ -193,7 +198,7 @@ function ChildrenManager({ record, onAddChildSuccess, statusOptions = [], worksh
           <Tag color={statusColor} style={{ fontSize: 10, padding: '0 4px', lineHeight: '16px', margin: 0 }}>{statusLabel}</Tag>
         </Space>
         <Space size={4}>
-          {child.addSource === 'generic_library' && child.referenceId && (
+          {canUpdate && child.addSource === 'generic_library' && child.referenceId && (
             remarkEditingId === child.id ? (
               <Space size={4}>
                 <Input
@@ -217,9 +222,11 @@ function ChildrenManager({ record, onAddChildSuccess, statusOptions = [], worksh
               </Button>
             )
           )}
-          <Popconfirm title="移除子设备" description={`将「${child.name || child.code}」移为顶级设备？`} onConfirm={() => handleRemove(child)} okText="确认移除" cancelText="取消" okButtonProps={{ danger: true }}>
-            <Button type="link" size="small" danger style={{ padding: 0, fontSize: 12 }}>移除</Button>
-          </Popconfirm>
+          {canUpdate && (
+            <Popconfirm title="移除子设备" description={`将「${child.name || child.code}」移为顶级设备？`} onConfirm={() => handleRemove(child)} okText="确认移除" cancelText="取消" okButtonProps={{ danger: true }}>
+              <Button type="link" size="small" danger style={{ padding: 0, fontSize: 12 }}>移除</Button>
+            </Popconfirm>
+          )}
         </Space>
       </div>
     )
@@ -233,9 +240,11 @@ function ChildrenManager({ record, onAddChildSuccess, statusOptions = [], worksh
           <Text strong style={{ fontSize: 13 }}>管理子设备</Text>
           {children.length > 0 && <Badge count={children.length} color="#1677ff" style={{ fontSize: 11 }} />}
         </Space>
-        <Dropdown trigger={['click']} menu={{ items: addChildMenuItems }}>
-          <Button type="primary" size="small" ghost icon={<PlusCircleOutlined />}>添加子设备</Button>
-        </Dropdown>
+        {addChildMenuItems.length > 0 && (
+          <Dropdown trigger={['click']} menu={{ items: addChildMenuItems }}>
+            <Button type="primary" size="small" ghost icon={<PlusCircleOutlined />}>添加子设备</Button>
+          </Dropdown>
+        )}
       </div>
       <Spin spinning={loading}>
         {children.length === 0
@@ -329,10 +338,13 @@ function ChildrenManager({ record, onAddChildSuccess, statusOptions = [], worksh
 // ─── 图片管理模块 ────────────────────────────────────────────────────────────
 function ImageManager({ equipmentId }) {
   const { message } = App.useApp()
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('equipment:create')
+  const canUpdate = hasPermission('equipment:update')
+  const canDelete = hasPermission('equipment:delete')
   const [images, setImages] = useState([])
   const [loading, setLoading] = useState(false)
   const [uploadType, setUploadType] = useState('appearance')
-  const [uploading, setUploading] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewSrc, setPreviewSrc] = useState('')
   const [editingId, setEditingId] = useState(null)
@@ -349,52 +361,37 @@ function ImageManager({ equipmentId }) {
 
   useEffect(() => { loadImages() }, [loadImages])
 
-  const doUploadFiles = async (files) => {
-    const overSize = files.filter(f => f.size > 5 * 1024 * 1024)
-    if (overSize.length) { message.warning(`${overSize.length} 张图片超过 5MB 已跳过`); }
-    const validFiles = files.filter(f => f.size <= 5 * 1024 * 1024)
-    if (!validFiles.length) return
-    setUploading(true)
-    let successCount = 0
-    for (const file of validFiles) {
-      try {
-        const uploadRes = await uploadApi.upload(file)
-        const uploadData = uploadRes.data
-        await equipmentImageApi.save(equipmentId, {
-          imageType: uploadType,
-          fileName: uploadData.fileName || file.name,
-          displayName: uploadData.fileName || file.name,
-          fileUrl: uploadData.url,
-          fileSize: uploadData.fileSize || file.size
-        })
-        successCount++
-      } catch (err) { message.error(`「${file.name}」上传失败`) }
-    }
-    if (successCount > 0) { message.success(`成功上传 ${successCount} 张图片`); await loadImages() }
-    setUploading(false)
-  }
+  // 图片类型用 ref 同步，确保上传回调拿到最新选择
+  const uploadTypeRef = useRef(uploadType)
+  useEffect(() => { uploadTypeRef.current = uploadType }, [uploadType])
 
-  const handleFileChange = async (e) => {
-    const files = Array.from(e.target.files || [])
-    if (!files.length) return
-    await doUploadFiles(files)
-    e.target.value = ''
-  }
-
-  const handlePaste = async (e) => {
-    const items = e.clipboardData?.items
-    if (!items || !items.length) return
-    const files = []
-    for (const item of items) {
-      if (item.type.startsWith('image/')) {
-        const file = item.getAsFile()
-        if (file) files.push(file)
+  // 统一文件采集：拖拽 / 粘贴 / 双击选择，校验与反馈由 Hook 处理
+  const { getRootProps, getInputProps, intake, uploading, dragging } = useFileIntake({
+    accept: 'image/jpeg,image/png,image/gif,image/webp',
+    acceptTypes: ['image/'],
+    maxSize: 5 * 1024 * 1024,
+    multiple: true,
+    successMsg: '', // 业务 API 保存成功后再统一提示
+    onUploaded: async (results) => {
+      let count = 0
+      for (const r of results) {
+        try {
+          await equipmentImageApi.save(equipmentId, {
+            imageType: uploadTypeRef.current,
+            fileName: r.fileName,
+            displayName: r.fileName,
+            fileUrl: r.url,
+            fileSize: r.fileSize,
+          })
+          count++
+        } catch { message.error(`「${r.fileName}」保存失败`) }
       }
-    }
-    if (!files.length) return
-    e.preventDefault()
-    await doUploadFiles(files)
-  }
+      if (count > 0) { message.success(`成功上传 ${count} 张图片`); await loadImages() }
+    },
+  })
+  const doUploadFiles = intake
+  const handleFileChange = (e) => { intake(e.target.files); e.target.value = '' }
+  const handlePaste = getRootProps().onPaste
 
   const handleSetCover = async (img) => {
     try { await equipmentImageApi.setCover(img.id); message.success('已设为封面'); await loadImages() }
@@ -446,19 +443,23 @@ function ImageManager({ equipmentId }) {
             <Tooltip title="预览">
               <EyeOutlined style={{ color: '#fff', fontSize: 16, cursor: 'pointer' }} onClick={() => { setPreviewSrc(img.fileUrl); setPreviewOpen(true) }} />
             </Tooltip>
-            {showCover && !img.isCover && (
+            {canUpdate && showCover && !img.isCover && (
               <Tooltip title="设为封面">
                 <StarOutlined style={{ color: '#faad14', fontSize: 16, cursor: 'pointer' }} onClick={() => handleSetCover(img)} />
               </Tooltip>
             )}
-            <Tooltip title="重命名">
-              <EditOutlined style={{ color: '#fff', fontSize: 16, cursor: 'pointer' }} onClick={() => startRename(img)} />
-            </Tooltip>
-            <Popconfirm title="确认删除此图片？" onConfirm={() => handleDelete(img)} okType="danger" okText="删除" cancelText="取消">
-              <Tooltip title="删除">
-                <DeleteOutlined style={{ color: '#ff4d4f', fontSize: 16, cursor: 'pointer' }} />
+            {canUpdate && (
+              <Tooltip title="重命名">
+                <EditOutlined style={{ color: '#fff', fontSize: 16, cursor: 'pointer' }} onClick={() => startRename(img)} />
               </Tooltip>
-            </Popconfirm>
+            )}
+            {canDelete && (
+              <Popconfirm title="确认删除此图片？" onConfirm={() => handleDelete(img)} okType="danger" okText="删除" cancelText="取消">
+                <Tooltip title="删除">
+                  <DeleteOutlined style={{ color: '#ff4d4f', fontSize: 16, cursor: 'pointer' }} />
+                </Tooltip>
+              </Popconfirm>
+            )}
           </div>
         </div>
         {/* 封面角标 */}
@@ -485,7 +486,7 @@ function ImageManager({ equipmentId }) {
           ) : (
             <Tooltip title={displayLabel}>
               <div
-                onClick={() => startRename(img)}
+                onClick={() => { if (canUpdate) startRename(img) }}
                 style={{
                   fontSize: 11,
                   color: '#555',
@@ -493,7 +494,7 @@ function ImageManager({ equipmentId }) {
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
-                  cursor: 'pointer',
+                  cursor: canUpdate ? 'pointer' : 'default',
                   textAlign: 'center'
                 }}
               >
@@ -516,21 +517,29 @@ function ImageManager({ equipmentId }) {
         </Space>
       </div>
 
-      {/* 上传区 */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, padding: '8px 12px', background: '#fff', border: '1px solid #e8e8e8', borderRadius: 6 }}>
+      {/* 上传区：拖拽 / 双击选择 / Ctrl+V 粘贴（粘贴监听在外层容器） */}
+      {canCreate && (
+      <div
+        onDragOver={getRootProps().onDragOver}
+        onDragEnter={getRootProps().onDragEnter}
+        onDragLeave={getRootProps().onDragLeave}
+        onDrop={getRootProps().onDrop}
+        onDoubleClick={getRootProps().onDoubleClick}
+        style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, padding: '8px 12px', background: dragging ? '#e6f7ff' : '#fff', border: `1px ${dragging ? 'dashed #1677ff' : 'solid #e8e8e8'}`, borderRadius: 6, transition: 'all 0.2s' }}
+      >
         <span style={{ fontSize: 12, color: '#555', whiteSpace: 'nowrap' }}>图片类型：</span>
         <Radio.Group size="small" value={uploadType} onChange={e => setUploadType(e.target.value)}>
           <Radio value="appearance">外观照片</Radio>
           <Radio value="nameplate">铭牌照片</Radio>
         </Radio.Group>
         <Button size="small" icon={uploading ? <LoadingOutlined /> : <UploadOutlined />} disabled={uploading}
-          onClick={() => fileInputRef.current?.click()}>
+          onClick={getRootProps().onDoubleClick}>
           {uploading ? '上传中...' : '选择图片'}
         </Button>
-        <Text type="secondary" style={{ fontSize: 11 }}>支持 JPG/PNG/WebP，单张 ≤ 5MB，可多选，也可点击此区域后按 Ctrl+V 粘贴图片</Text>
-        <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp"
-          style={{ display: 'none' }} onChange={handleFileChange} />
+        <Text type="secondary" style={{ fontSize: 11 }}>支持 JPG/PNG/WebP，单张 ≤ 5MB，可拖拽、双击此区域或按 Ctrl+V 粘贴图片</Text>
+        <input {...getInputProps()} style={{ display: 'none' }} />
       </div>
+      )}
 
       <Spin spinning={loading}>
         {/* 外观照片区 */}
@@ -595,6 +604,9 @@ const CATEGORY_DEFAULTS = {
 // ─── 主表单 ──────────────────────────────────────────────────────────────────
 export default function EquipmentForm({ open, record, parentId, workshops, categoryOptions = EMPTY_ARRAY, statusOptions = EMPTY_ARRAY, unitOptions = EMPTY_ARRAY, processLocationTree = EMPTY_ARRAY, onClose, onSuccess }) {
   const { message } = App.useApp()
+  const { hasPermission } = useAuth()
+  const canSupplierCreate = hasPermission('supplier:create')
+  const canFieldCreate = hasPermission('field_management:create')
   const [form] = Form.useForm()
   const [equipmentTreeData, setEquipmentTreeData] = useState([])
   const [supplierOptions, setSupplierOptions] = useState([])
@@ -836,9 +848,11 @@ export default function EquipmentForm({ open, record, parentId, workshops, categ
       <Col flex="auto">
         <Select {...selectProps} value={value} onChange={onChange} options={options} />
       </Col>
-      <Col flex="none">
-        <Button type="primary" icon={<PlusOutlined />} onClick={onAdd} />
-      </Col>
+      {onAdd && (
+        <Col flex="none">
+          <Button type="primary" icon={<PlusOutlined />} onClick={onAdd} />
+        </Col>
+      )}
     </Row>
   )), [])
 
@@ -952,7 +966,7 @@ export default function EquipmentForm({ open, record, parentId, workshops, categ
                 <SelectWithAdd
                   selectProps={{ allowClear: true, placeholder: '请选择设备类别' }}
                   options={localCategoryOptions}
-                  onAdd={() => openQuickAddModal('equipment.category', '设备类别')}
+                  onAdd={canFieldCreate ? () => openQuickAddModal('equipment.category', '设备类别') : undefined}
                 />
               </Form.Item>
             </Col>
@@ -1006,7 +1020,7 @@ export default function EquipmentForm({ open, record, parentId, workshops, categ
                     <SelectWithAdd
                       selectProps={{ allowClear: true, placeholder: '请选择状态' }}
                       options={localStatusOptions}
-                      onAdd={() => openQuickAddModal('equipment.status', '状态')}
+                      onAdd={canFieldCreate ? () => openQuickAddModal('equipment.status', '状态') : undefined}
                     />
                   </Form.Item>
                 </Col>
@@ -1075,7 +1089,7 @@ export default function EquipmentForm({ open, record, parentId, workshops, categ
                     <SelectWithAdd
                       selectProps={{ allowClear: true, placeholder: '台' }}
                       options={localUnitOptions}
-                      onAdd={() => openQuickAddModal('equipment.quantity_unit', '单位')}
+                      onAdd={canFieldCreate ? () => openQuickAddModal('equipment.quantity_unit', '单位') : undefined}
                     />
                   </Form.Item>
                 </Col>
@@ -1097,23 +1111,25 @@ export default function EquipmentForm({ open, record, parentId, workshops, categ
                       dropdownRender={(menu) => (
                         <>
                           {menu}
-                          <div style={{ padding: '8px 12px', borderTop: '1px solid #f0f0f0', cursor: 'pointer', color: '#1677ff' }}
-                            onMouseDown={e => e.preventDefault()}
-                            onClick={async () => {
-                              const name = prompt('新增合作单位名称：')
-                              if (!name || !name.trim()) return
-                              try {
-                                await supplierApi.create({ name: name.trim() })
-                                message.success('合作单位已添加')
-                                const res = await supplierApi.list()
-                                const opts = (res.data || []).map(s => ({ value: s.id, label: s.name }))
-                                setSupplierOpts(opts)
-                              } catch {
-                                message.warning('添加失败，请前往合作单位管理页面操作')
-                              }
-                            }}>
-                            + 新增合作单位
-                          </div>
+                          {canSupplierCreate && (
+                            <div style={{ padding: '8px 12px', borderTop: '1px solid #f0f0f0', cursor: 'pointer', color: '#1677ff' }}
+                              onMouseDown={e => e.preventDefault()}
+                              onClick={async () => {
+                                const name = prompt('新增合作单位名称：')
+                                if (!name || !name.trim()) return
+                                try {
+                                  await supplierApi.create({ name: name.trim() })
+                                  message.success('合作单位已添加')
+                                  const res = await supplierApi.list()
+                                  const opts = (res.data || []).map(s => ({ value: s.id, label: s.name }))
+                                  setSupplierOpts(opts)
+                                } catch {
+                                  message.warning('添加失败，请前往合作单位管理页面操作')
+                                }
+                              }}>
+                              + 新增合作单位
+                            </div>
+                          )}
                         </>
                       )}
                     />

@@ -11,10 +11,14 @@ import {
 } from '@ant-design/icons'
 import { supplierApi } from '../../api'
 import SupplierForm from './SupplierForm'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Title, Text } = Typography
 
 export default function SupplierDetail() {
+  const { hasPermission } = useAuth()
+  const canUpdate = hasPermission('supplier:update')
+  const canDelete = hasPermission('supplier:delete')
   const { id } = useParams()
   const navigate = useNavigate()
   const { message } = App.useApp()
@@ -162,8 +166,8 @@ export default function SupplierDetail() {
         </Title>
         <div style={{ flex: 1 }} />
         <Space>
-          <Button icon={<EditOutlined />} onClick={() => setFormVisible(true)}>编辑</Button>
-          <Button danger icon={<DeleteOutlined />} onClick={handleDelete}>删除</Button>
+          {canUpdate && <Button icon={<EditOutlined />} onClick={() => setFormVisible(true)}>编辑</Button>}
+          {canDelete && <Button danger icon={<DeleteOutlined />} onClick={handleDelete}>删除</Button>}
         </Space>
       </div>
 

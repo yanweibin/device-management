@@ -3,6 +3,7 @@ import { Modal, Form, Input, Select, DatePicker, InputNumber, Row, Col, App, But
 import dayjs from 'dayjs'
 import { overhaulApi } from '../../api/overhaul'
 import { supplierApi, fieldOptionApi } from '../../api/index'
+import { useAuth } from '../../contexts/AuthContext'
 
 // 中文数字映射
 const CN_DIGITS = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九']
@@ -45,6 +46,9 @@ function toChineseDate(date) {
 
 export default function ConstructionNoticeModal({ open, onClose, planId, itemId, workContent, onSaved, standalone = false, record = null }) {
   const { message } = App.useApp()
+  const { hasPermission } = useAuth()
+  const canSaveNotice = hasPermission('notices:create') || hasPermission('notices:update')
+  const canExportNotice = hasPermission('notices:export')
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
   const [endDatePickerValue, setEndDatePickerValue] = useState(null)
@@ -412,9 +416,9 @@ export default function ConstructionNoticeModal({ open, onClose, planId, itemId,
       destroyOnHidden
       confirmLoading={saving}
       footer={[
-        <Button key="export" onClick={handleExport}>导出通知单</Button>,
-        <Button key="cancel" onClick={onClose}>取消</Button>,
-        <Button key="save" type="primary" loading={saving} onClick={handleSave}>保存</Button>,
+        ...(canExportNotice ? [<Button key="export" onClick={handleExport}>导出通知单</Button>] : []),
+        <Button key="cancel" onClick={onClose}>{canSaveNotice ? '取消' : '关闭'}</Button>,
+        ...(canSaveNotice ? [<Button key="save" type="primary" loading={saving} onClick={handleSave}>保存</Button>] : []),
       ]}
     >
       <Form form={form} layout="vertical" style={{ marginTop: 16 }}>

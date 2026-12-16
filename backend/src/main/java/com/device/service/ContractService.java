@@ -100,6 +100,7 @@ public class ContractService {
                 item.setQuantity(itemDto.getQuantity());
                 item.setUnitPrice(itemDto.getUnitPrice());
                 item.setProjectContent(itemDto.getProjectContent());
+                item.setRemark(itemDto.getRemark());
                 item.setAmount(itemDto.getAmount());
                 contractItemMapper.insert(item);
             }
@@ -161,6 +162,7 @@ public class ContractService {
                 item.setQuantity(itemDto.getQuantity());
                 item.setUnitPrice(itemDto.getUnitPrice());
                 item.setProjectContent(itemDto.getProjectContent());
+                item.setRemark(itemDto.getRemark());
                 item.setAmount(itemDto.getAmount());
                 contractItemMapper.insert(item);
             }

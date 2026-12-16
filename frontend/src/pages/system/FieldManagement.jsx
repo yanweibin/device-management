@@ -10,6 +10,7 @@ import {
 } from '@ant-design/icons'
 import { fieldOptionApi } from '../../api'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
+import { useAuth } from '../../contexts/AuthContext'
 
 // 层级颜色配置（循环使用）
 const LEVEL_COLORS = ['#1890ff', '#52c41a', '#faad16', '#f5222d', '#722ed1', '#13c2c2']
@@ -162,6 +163,10 @@ const getTreeConnector = (record, allOptions, allSortedOptions) => {
  * 管理系统中所有下拉选择字段的选项值
  */
 export default function FieldManagement() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('field_management:create')
+  const canUpdate = hasPermission('field_management:update')
+  const canDelete = hasPermission('field_management:delete')
   const { refresh } = useFieldOptions()
   const [modules, setModules] = useState([])
   const [fields, setFields] = useState([])
@@ -600,23 +605,27 @@ export default function FieldManagement() {
       align: 'center',
       render: (_, record) => (
         <Space size={4}>
-          <Tooltip title="编辑">
-            <Button
-              type="text"
-              size="small"
-              icon={<EditOutlined style={{ fontSize: 14 }} />}
-              onClick={() => openEditModal(record)}
-            />
-          </Tooltip>
-          <Tooltip title="删除">
-            <Button
-              type="text"
-              size="small"
-              danger
-              icon={<DeleteOutlined style={{ fontSize: 14 }} />}
-              onClick={() => handleDeleteOption(record)}
-            />
-          </Tooltip>
+          {canUpdate && (
+            <Tooltip title="编辑">
+              <Button
+                type="text"
+                size="small"
+                icon={<EditOutlined style={{ fontSize: 14 }} />}
+                onClick={() => openEditModal(record)}
+              />
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Tooltip title="删除">
+              <Button
+                type="text"
+                size="small"
+                danger
+                icon={<DeleteOutlined style={{ fontSize: 14 }} />}
+                onClick={() => handleDeleteOption(record)}
+              />
+            </Tooltip>
+          )}
         </Space>
       )
     }
@@ -757,9 +766,11 @@ export default function FieldManagement() {
                     </Button>
                   </Tooltip>
                 )}
-                <Button type="primary" icon={<PlusOutlined />} onClick={openAddModal}>
-                  新增选项
-                </Button>
+                {canCreate && (
+                  <Button type="primary" icon={<PlusOutlined />} onClick={openAddModal}>
+                    新增选项
+                  </Button>
+                )}
               </Space>
             </div>
             

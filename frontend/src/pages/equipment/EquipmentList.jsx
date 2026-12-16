@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom'
 import { equipmentApi } from '../../api'
 import { equipmentArchiveApi, archiveFolderApi } from '../../api/archiveFolder'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
+import { useAuth } from '../../contexts/AuthContext'
 import EquipmentForm from './EquipmentForm'
 import EquipmentSubTree from './EquipmentSubTree'
 
@@ -21,6 +22,12 @@ const { Text } = Typography
 export default function EquipmentList() {
   const { message } = App.useApp()
   const navigate = useNavigate()
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('equipment:create')
+  const canUpdate = hasPermission('equipment:update')
+  const canDelete = hasPermission('equipment:delete')
+  const canExport = hasPermission('equipment:export')
+  const canArchive = hasPermission('equipment:archive')
   const [loading, setLoading] = useState(false)
   const [dataSource, setDataSource] = useState([])
   const [total, setTotal] = useState(0)
@@ -377,21 +384,27 @@ export default function EquipmentList() {
       fixed: 'right',
       render: (_, record) => (
         <Space size={4}>
-          <Tooltip title="添加子设备">
-            <Button size="small" type="text" icon={<PlusCircleOutlined />} onClick={() => handleAddSub(record)} />
-          </Tooltip>
+          {canCreate && (
+            <Tooltip title="添加子设备">
+              <Button size="small" type="text" icon={<PlusCircleOutlined />} onClick={() => handleAddSub(record)} />
+            </Tooltip>
+          )}
           <Tooltip title="查看详情">
             <Button size="small" type="text" icon={<EyeOutlined />} onClick={() => navigate(`/equipment/${record.id}`)} />
           </Tooltip>
-          <Tooltip title="编辑">
-            <Button
-              size="small" type="text" icon={<EditOutlined />}
-              onClick={() => { setEditRecord(record); setFormVisible(true); setAddSubParentId(null) }}
-            />
-          </Tooltip>
-          <Tooltip title="删除">
-            <Button size="small" type="text" danger icon={<DeleteOutlined />} onClick={() => handleDelete(record.id)} />
-          </Tooltip>
+          {canUpdate && (
+            <Tooltip title="编辑">
+              <Button
+                size="small" type="text" icon={<EditOutlined />}
+                onClick={() => { setEditRecord(record); setFormVisible(true); setAddSubParentId(null) }}
+              />
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Tooltip title="删除">
+              <Button size="small" type="text" danger icon={<DeleteOutlined />} onClick={() => handleDelete(record.id)} />
+            </Tooltip>
+          )}
         </Space>
       )
     }
@@ -467,21 +480,25 @@ export default function EquipmentList() {
           )}
         </Space>
         <div style={{ flex: 1 }} />
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => { setEditRecord(null); setAddSubParentId(currentParentId); setFormVisible(true) }}
-        >
-          新增设备
-        </Button>
-        <Button icon={<DownloadOutlined />} onClick={() => {
-          const kw = keyword?.trim() || null
-          const cat = appliedFilters.category || null
-          const params = new URLSearchParams()
-          if (kw) params.set('keyword', kw)
-          if (cat) params.set('category', cat)
-          window.open(`/api/equipment/export?${params.toString()}`)
-        }}>导出</Button>
+        {canCreate && (
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => { setEditRecord(null); setAddSubParentId(currentParentId); setFormVisible(true) }}
+          >
+            新增设备
+          </Button>
+        )}
+        {canExport && (
+          <Button icon={<DownloadOutlined />} onClick={() => {
+            const kw = keyword?.trim() || null
+            const cat = appliedFilters.category || null
+            const params = new URLSearchParams()
+            if (kw) params.set('keyword', kw)
+            if (cat) params.set('category', cat)
+            window.open(`/api/equipment/export?${params.toString()}`)
+          }}>导出</Button>
+        )}
       </div>
 
       <div className="table-card">
@@ -518,30 +535,34 @@ export default function EquipmentList() {
           )}
         </div>
 
-        {selectedRowKeys.length > 0 && (
+        {selectedRowKeys.length > 0 && (canUpdate || canArchive) && (
           <div style={{ margin: '8px 0', padding: '8px 12px', background: '#e6f4ff', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 12 }}>
             <span style={{ fontSize: 13 }}>已选 <b>{selectedRowKeys.length}</b> 台</span>
-            <Select placeholder="批量修改状态" style={{ width: 130 }} options={statusOptions} onChange={(v) => {
-              equipmentApi.batchStatus(selectedRowKeys, v).then(() => {
-                message.success('已完成')
-                setSelectedRowKeys([])
-                loadData()
-              })
-            }} />
-            <Button icon={<FolderOpenOutlined />} onClick={() => {
-              archiveFolderApi.list().then(res => {
-                setArchiveFolders(convertFoldersToTree(res.data || []))
-                setTargetFolderId(null)
-                setBatchArchiveVisible(true)
-              })
-            }}>批量归档</Button>
+            {canUpdate && (
+              <Select placeholder="批量修改状态" style={{ width: 130 }} options={statusOptions} onChange={(v) => {
+                equipmentApi.batchStatus(selectedRowKeys, v).then(() => {
+                  message.success('已完成')
+                  setSelectedRowKeys([])
+                  loadData()
+                })
+              }} />
+            )}
+            {canArchive && (
+              <Button icon={<FolderOpenOutlined />} onClick={() => {
+                archiveFolderApi.list().then(res => {
+                  setArchiveFolders(convertFoldersToTree(res.data || []))
+                  setTargetFolderId(null)
+                  setBatchArchiveVisible(true)
+                })
+              }}>批量归档</Button>
+            )}
             <Button size="small" type="link" onClick={() => setSelectedRowKeys([])}>取消</Button>
           </div>
         )}
 
         <Table
           rowKey="id"
-          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          rowSelection={(canUpdate || canArchive) ? { selectedRowKeys, onChange: setSelectedRowKeys } : undefined}
           columns={columns}
           dataSource={dataSource}
           loading={loading}

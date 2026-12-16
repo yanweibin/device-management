@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
-import { Modal, Button, Space, Alert, Table, Upload, message, Typography, Tag } from 'antd'
+import { Modal, Button, Space, Alert, Table, Upload, message, Typography, Tag, App } from 'antd'
 import { DownloadOutlined, ImportOutlined } from '@ant-design/icons'
+import { useFileIntake } from '../../hooks/useFileIntake'
 
 const { Text } = Typography
 
@@ -39,7 +40,16 @@ export default function ImportModal({ open, onClose, title, api, templateName, c
     }
   }
 
+  const { validateFiles } = useFileIntake({
+    acceptExts: ['.xlsx', '.xls'],
+    maxSize: 20 * 1024 * 1024,
+    typeErrorMsg: '仅支持 .xlsx / .xls 格式文件',
+    sizeErrorMsg: '文件不能超过 {max}',
+  })
+
   const handleUpload = async (file) => {
+    const { errors } = validateFiles([file])
+    if (errors.length) { errors.forEach(e => message.error(e)); return false }
     setLoading(true)
     try {
       const res = await api.previewImport(file)

@@ -15,6 +15,7 @@ import { contractApi } from '../../api'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 import ContractForm from './ContractForm'
 import FilePreviewModal from '../../components/FilePreviewModal'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Title, Text } = Typography
 
@@ -46,6 +47,9 @@ const CONTRACT_TYPE_COLOR = {
 }
 
 export default function ContractDetail() {
+  const { hasPermission } = useAuth()
+  const canUpdate = hasPermission('contract:update')
+  const canDelete = hasPermission('contract:delete')
   const { id } = useParams()
   const navigate = useNavigate()
   const [detail, setDetail] = useState(null)
@@ -122,17 +126,17 @@ export default function ContractDetail() {
       render: v => v || <span style={{ color: '#ccc' }}>-</span>
     },
     {
-      title: '单位',
-      dataIndex: 'unit',
-      width: 70,
-      render: v => v || <span style={{ color: '#ccc' }}>-</span>
-    },
-    {
       title: '数量',
       dataIndex: 'quantity',
       width: 90,
       align: 'right',
       render: v => v != null ? <span>{Number(v)}</span> : <span style={{ color: '#ccc' }}>-</span>
+    },
+    {
+      title: '单位',
+      dataIndex: 'unit',
+      width: 70,
+      render: v => v || <span style={{ color: '#ccc' }}>-</span>
     },
     {
       title: '单价（万元）',
@@ -146,6 +150,14 @@ export default function ContractDetail() {
     {
       title: '项目内容',
       dataIndex: 'projectContent',
+      ellipsis: { showTitle: false },
+      render: v => v
+        ? <Tooltip title={v} placement="topLeft"><span>{v}</span></Tooltip>
+        : <span style={{ color: '#ccc' }}>-</span>
+    },
+    {
+      title: '备注',
+      dataIndex: 'remark',
       ellipsis: { showTitle: false },
       render: v => v
         ? <Tooltip title={v} placement="topLeft"><span>{v}</span></Tooltip>
@@ -235,14 +247,16 @@ export default function ContractDetail() {
               onClick={() => setPreviewModal({ open: true, attachment: record })}
             />
           </Tooltip>
-          <Tooltip title="重命名">
-            <Button
-              type="link"
-              size="small"
-              icon={<FormOutlined />}
-              onClick={() => openRenameModal(record)}
-            />
-          </Tooltip>
+          {canUpdate && (
+            <Tooltip title="重命名">
+              <Button
+                type="link"
+                size="small"
+                icon={<FormOutlined />}
+                onClick={() => openRenameModal(record)}
+              />
+            </Tooltip>
+          )}
           {record.fileUrl && (
             <Tooltip title="下载">
               <Button
@@ -425,8 +439,8 @@ export default function ContractDetail() {
         </Tag>
         <div style={{ flex: 1 }} />
         <Space>
-          <Button icon={<EditOutlined />} onClick={() => setFormVisible(true)}>编辑</Button>
-          <Button danger icon={<DeleteOutlined />} onClick={handleDelete}>删除</Button>
+          {canUpdate && <Button icon={<EditOutlined />} onClick={() => setFormVisible(true)}>编辑</Button>}
+          {canDelete && <Button danger icon={<DeleteOutlined />} onClick={handleDelete}>删除</Button>}
         </Space>
       </div>
 

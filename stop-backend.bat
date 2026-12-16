@@ -1,3 +1,4 @@
 @echo off
-:: Ë«»÷°ü×°Æ÷£ºµ÷ÓÃ PowerShell ½Å±¾Í£Ö¹ºó¶Ë
-powershell -ExecutionPolicy Bypass -NoExit -File "%~dp0stop-backend.ps1"
+chcp 65001 >nul
+:: åŒå‡»å…¥å£ï¼šå®é™…åœæ­¢é€»è¾‘ç”±åŒç›®å½•çš„ stop-backend.ps1 å®Œæˆ
+powershell -ExecutionPolicy Bypass -File "%~dp0stop-backend.ps1"

@@ -11,6 +11,8 @@ public class AcceptanceAttachment {
     private Long id;
     private Long itemId;
     private Long planId;
+    /** 独立验收单ID（acceptance_record.id）；检修项目附件为 null */
+    private Long recordId;
     private String fileName;
     private String filePath;
     private Long fileSize;

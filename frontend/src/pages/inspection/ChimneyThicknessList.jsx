@@ -9,6 +9,8 @@ import {
 } from '@ant-design/icons'
 import { inspectionApi, CHIMNEY_ITEM_TYPE, CHIMNEY_EQUIPMENT_NAME } from '../../api/inspection'
 import { uploadApi } from '../../api'
+import { useFileIntake } from '../../hooks/useFileIntake'
+import { useAuth } from '../../contexts/AuthContext'
 import dayjs from 'dayjs'
 
 // 减薄量 = 原厚度 - 测量数值
@@ -25,6 +27,12 @@ const toNum = v => (v === '' || v === undefined || v === null ? null : v)
 const EDITABLE_COLUMNS = ['point', 'elevation', 'originalThickness', 'measuredValue']
 
 export default function ChimneyThicknessList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('inspection:create')
+  const canUpdate = hasPermission('inspection:update')
+  const canDelete = hasPermission('inspection:delete')
+  const canExport = hasPermission('inspection:export')
+  const canConfig = hasPermission('inspection:config')
   const [messageApi, contextHolder] = message.useMessage()
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState([])
@@ -41,7 +49,6 @@ export default function ChimneyThicknessList() {
   const [submitting, setSubmitting] = useState(false)
   // 检测图片 URL 列表
   const [photos, setPhotos] = useState([])
-  const [photoDragging, setPhotoDragging] = useState(false)
 
   // 查看弹窗
   const [viewRecord, setViewRecord] = useState(null)
@@ -225,37 +232,22 @@ export default function ChimneyThicknessList() {
     }
   }
 
-  // ===== 检测图片上传（支持点击 / 拖拽 / Ctrl+V 粘贴） =====
-  const doPhotoUpload = async (file) => {
-    if (!file) return
-    if (!file.type?.startsWith('image/')) {
-      messageApi.error('仅支持上传图片')
-      return
-    }
-    try {
-      const res = await uploadApi.upload(file)
-      const url = res?.data?.url
-      if (url) {
-        setPhotos(ps => [...ps, url])
-        messageApi.success('图片上传成功')
-      } else {
-        messageApi.error('上传失败：未返回文件地址')
-      }
-    } catch (e) {
-      messageApi.error(e?.message || '图片上传失败')
-    }
-  }
+  // ===== 检测图片上传：统一采集（点击 / 拖拽 / Ctrl+V 粘贴） =====
+  const { getRootProps, getInputProps, intake, dragging: photoDragging } = useFileIntake({
+    accept: 'image/*',
+    acceptTypes: ['image/'],
+    maxSize: 10 * 1024 * 1024,
+    typeErrorMsg: '仅支持上传图片',
+    successMsg: '图片上传成功',
+    onUploaded: (results) => setPhotos(ps => [...ps, ...results.map(r => r.url)]),
+  })
 
-  // 点击上传（Upload beforeUpload 返回 false 阻止默认上传）
-  const handlePhotoUpload = (file) => {
-    doPhotoUpload(file)
-    return false
-  }
+  // 点击上传（保留 Upload 按钮外观，走统一采集）
+  const handlePhotoUpload = (file) => { intake([file]); return false }
 
-  // 粘贴上传：弹窗打开期间监听 document 级 paste，弹窗内任意位置 Ctrl+V 粘贴图片均可上传
-  const doPhotoUploadRef = useRef(doPhotoUpload)
-  useEffect(() => { doPhotoUploadRef.current = doPhotoUpload })
-
+  // 弹窗打开期间监听 document 级 paste，任意位置 Ctrl+V 粘贴图片均可上传
+  const intakeRef = useRef(intake)
+  useEffect(() => { intakeRef.current = intake })
   useEffect(() => {
     if (!modalOpen) return undefined
     const onPaste = (e) => {
@@ -265,7 +257,7 @@ export default function ChimneyThicknessList() {
         if (item.kind === 'file' && item.type?.startsWith('image/')) {
           e.preventDefault()
           const file = item.getAsFile()
-          if (file) doPhotoUploadRef.current(file)
+          if (file) intakeRef.current([file])
           break
         }
       }
@@ -273,29 +265,6 @@ export default function ChimneyThicknessList() {
     document.addEventListener('paste', onPaste)
     return () => document.removeEventListener('paste', onPaste)
   }, [modalOpen])
-
-  // 拖拽上传
-  const handlePhotoDragOver = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setPhotoDragging(true)
-  }
-
-  const handlePhotoDragLeave = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setPhotoDragging(false)
-  }
-
-  const handlePhotoDrop = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setPhotoDragging(false)
-    const files = e.dataTransfer?.files
-    if (files && files.length) {
-      Array.from(files).forEach(file => doPhotoUpload(file))
-    }
-  }
 
   const removePhoto = (url) => setPhotos(ps => ps.filter(p => p !== url))
 
@@ -450,11 +419,13 @@ export default function ChimneyThicknessList() {
       render: (_, record) => (
         <Space size="small">
           <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => openView(record)}>查看</Button>
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => openEdit(record)}>编辑</Button>
-          <Button type="link" size="small" icon={<DownloadOutlined />} onClick={() => handleExport(record)}>导出</Button>
-          <Popconfirm title="确定删除该条检测记录及其全部检测点？" onConfirm={() => handleDelete(record.id)}>
-            <Button type="link" danger size="small">删除</Button>
-          </Popconfirm>
+          {canUpdate && <Button type="link" size="small" icon={<EditOutlined />} onClick={() => openEdit(record)}>编辑</Button>}
+          {canExport && <Button type="link" size="small" icon={<DownloadOutlined />} onClick={() => handleExport(record)}>导出</Button>}
+          {canDelete && (
+            <Popconfirm title="确定删除该条检测记录及其全部检测点？" onConfirm={() => handleDelete(record.id)}>
+              <Button type="link" danger size="small">删除</Button>
+            </Popconfirm>
+          )}
         </Space>
       )
     }
@@ -531,7 +502,7 @@ export default function ChimneyThicknessList() {
     {
       title: '', width: 50, align: 'center',
       render: (_, r) => (
-        <Button type="text" danger size="small" icon={<DeleteOutlined />} onClick={() => removeRow(r.key)} />
+        (canUpdate || canCreate) && <Button type="text" danger size="small" icon={<DeleteOutlined />} onClick={() => removeRow(r.key)} />
       )
     }
   ]
@@ -611,8 +582,8 @@ export default function ChimneyThicknessList() {
                 setPagination({ page: 1, pageSize: 20 })
                 setTimeout(() => loadData(1, 20), 0)
               }}>重置</Button>
-              <Button icon={<SettingOutlined />} onClick={openStdModal}>标准测点配置</Button>
-              <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新建检测</Button>
+              {canConfig && <Button icon={<SettingOutlined />} onClick={openStdModal}>标准测点配置</Button>}
+              {canCreate && <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新建检测</Button>}
             </Space>
           </Col>
         </Row>
@@ -669,8 +640,12 @@ export default function ChimneyThicknessList() {
             {filledCount > 0 && <Tag>{filledCount} 个检测点</Tag>}
           </Space>
           <Space size={8}>
-            <Button size="small" icon={<SettingOutlined />} onClick={generateStandardRows}>一键生成标准测点</Button>
-            <Button size="small" type="primary" ghost icon={<PlusOutlined />} onClick={addRow}>添加一行</Button>
+            {(canUpdate || canCreate) && (
+              <>
+                <Button size="small" icon={<SettingOutlined />} onClick={generateStandardRows}>一键生成标准测点</Button>
+                <Button size="small" type="primary" ghost icon={<PlusOutlined />} onClick={addRow}>添加一行</Button>
+              </>
+            )}
           </Space>
         </div>
 
@@ -691,10 +666,11 @@ export default function ChimneyThicknessList() {
           <Col span={24}>
             <div className="field-label">检测图片（可多张，支持点击、拖拽、Ctrl+V 粘贴上传）</div>
             <div
-              onDragOver={handlePhotoDragOver}
-              onDragEnter={handlePhotoDragOver}
-              onDragLeave={handlePhotoDragLeave}
-              onDrop={handlePhotoDrop}
+              onDragOver={getRootProps().onDragOver}
+              onDragEnter={getRootProps().onDragEnter}
+              onDragLeave={getRootProps().onDragLeave}
+              onDrop={getRootProps().onDrop}
+              onDoubleClick={getRootProps().onDoubleClick}
               style={{
                 border: `1px dashed ${photoDragging ? '#1677ff' : '#d9d9d9'}`,
                 borderRadius: 6,
@@ -704,6 +680,7 @@ export default function ChimneyThicknessList() {
                 transition: 'border-color .2s, background .2s'
               }}
             >
+              <input {...getInputProps()} style={{ display: 'none' }} />
               <Space size={8} wrap align="start">
                 {photos.map((url, i) => (
                   <div key={`${url}-${i}`} className="photo-item">
@@ -788,7 +765,7 @@ export default function ChimneyThicknessList() {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <span style={{ color: '#888', fontSize: 13 }}>检测点 / 标高 / 原厚度为固定值，录入时一键生成，只需填写测量数值</span>
-          <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openStdCreate}>新增标准测点</Button>
+          {canConfig && <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openStdCreate}>新增标准测点</Button>}
         </div>
         <Table
           rowKey="id"
@@ -804,10 +781,12 @@ export default function ChimneyThicknessList() {
               title: '操作', width: 130,
               render: (_, s) => (
                 <Space size="small">
-                  <Button type="link" size="small" icon={<EditOutlined />} onClick={() => openStdEdit(s)}>编辑</Button>
-                  <Popconfirm title="确定删除该标准测点？" onConfirm={() => handleStdDelete(s.id)}>
-                    <Button type="link" danger size="small">删除</Button>
-                  </Popconfirm>
+                  {canConfig && <Button type="link" size="small" icon={<EditOutlined />} onClick={() => openStdEdit(s)}>编辑</Button>}
+                  {canConfig && (
+                    <Popconfirm title="确定删除该标准测点？" onConfirm={() => handleStdDelete(s.id)}>
+                      <Button type="link" danger size="small">删除</Button>
+                    </Popconfirm>
+                  )}
                 </Space>
               )
             }

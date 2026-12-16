@@ -5,6 +5,7 @@ import {
 } from 'antd'
 import { ClockCircleOutlined, UploadOutlined, DeleteOutlined } from '@ant-design/icons'
 import { genericEquipmentApi, supplierApi, uploadApi } from '../../api'
+import { useFileIntake } from '../../hooks/useFileIntake'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 import ParamSection from '../equipment/ParamSection'
 import SyncPreviewModal from './SyncPreviewModal'
@@ -441,61 +442,27 @@ export default function GenericEquipmentForm({ visible, record, categoryOptions,
  */
 function ImageUploader({ value, onChange, maxSizeMB = 20 }) {
   const { message } = App.useApp()
-  const [uploading, setUploading] = useState(false)
   const [previewUrl, setPreviewUrl] = useState(value || '')
-  const fileInputRef = useRef(null)
 
   // 同步外部 value
   useEffect(() => { setPreviewUrl(value || '') }, [value])
-
-  const maxBytes = maxSizeMB * 1024 * 1024
 
   const triggerChange = (url) => {
     setPreviewUrl(url)
     onChange?.(url || '')
   }
 
-  const doUpload = async (file) => {
-    if (file.size > maxBytes) {
-      message.error(`文件大小不能超过 ${maxSizeMB}MB，当前文件大小为 ${(file.size / 1024 / 1024).toFixed(1)}MB`)
-      return
-    }
-    if (!file.type.startsWith('image/')) {
-      message.error('请上传图片文件')
-      return
-    }
-    setUploading(true)
-    try {
-      const res = await uploadApi.upload(file)
-      if (res.code === 200 && res.data) {
-        triggerChange(res.data.url)
-        message.success('上传成功')
-      } else {
-        message.error(res.message || '上传失败')
-      }
-    } catch (err) {
-      message.error(err?.message || '上传失败，请重试')
-    } finally {
-      setUploading(false)
-    }
-  }
-
-  const handleDrop = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    const file = e.dataTransfer?.files?.[0]
-    if (file) doUpload(file)
-  }
-
-  const handleFileSelect = (e) => {
-    const file = e.target?.files?.[0]
-    if (file) doUpload(file)
-  }
-
-  const handlePaste = (e) => {
-    const file = e.clipboardData?.items?.[0]?.getAsFile()
-    if (file) doUpload(file)
-  }
+  // 统一文件采集：拖拽 / 粘贴 / 双击选择，校验与反馈由 Hook 处理
+  const { getRootProps, getInputProps, uploading } = useFileIntake({
+    accept: 'image/*',
+    acceptTypes: ['image/'],
+    maxSize: maxSizeMB * 1024 * 1024,
+    multiple: false,
+    typeErrorMsg: '请上传图片文件',
+    sizeErrorMsg: `文件大小不能超过 ${maxSizeMB}MB`,
+    successMsg: '上传成功',
+    onUploaded: (results) => triggerChange(results[0].url),
+  })
 
   const handleRemove = () => {
     triggerChange('')
@@ -505,12 +472,7 @@ function ImageUploader({ value, onChange, maxSizeMB = 20 }) {
   // 上传区域 UI
   const uploadArea = (
     <div
-      onDrop={handleDrop}
-      onDragOver={e => { e.preventDefault(); e.stopPropagation() }}
-      onDragEnter={e => { e.preventDefault(); e.stopPropagation() }}
-      onDoubleClick={() => fileInputRef.current?.click()}
-      onPaste={handlePaste}
-      tabIndex={0}
+      {...getRootProps()}
       style={{
         border: '1px dashed #d9d9d9',
         borderRadius: 8,
@@ -552,13 +514,7 @@ function ImageUploader({ value, onChange, maxSizeMB = 20 }) {
           </div>
         </div>
       )}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        style={{ display: 'none' }}
-        onChange={handleFileSelect}
-      />
+      <input {...getInputProps()} style={{ display: 'none' }} />
     </div>
   )
 

@@ -10,6 +10,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { contractApi } from '../../api'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
+import { useAuth } from '../../contexts/AuthContext'
 import ContractForm from './ContractForm'
 
 const { Title } = Typography
@@ -17,6 +18,11 @@ const { Title } = Typography
 export default function ContractList() {
   const { message } = App.useApp()
   const navigate = useNavigate()
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('contract:create')
+  const canUpdate = hasPermission('contract:update')
+  const canDelete = hasPermission('contract:delete')
+  const canExport = hasPermission('contract:export')
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState([])
   const [keyword, setKeyword] = useState('')
@@ -172,14 +178,18 @@ export default function ContractList() {
             <Button size="small" type="text" icon={<EyeOutlined />}
               onClick={() => navigate(`/contract/${record.id}`)} />
           </Tooltip>
-          <Tooltip title="编辑">
-            <Button size="small" type="text" icon={<EditOutlined />}
-              onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Tooltip title="删除">
-            <Button size="small" type="text" danger icon={<DeleteOutlined />}
-              onClick={() => handleDelete(record.id)} />
-          </Tooltip>
+          {canUpdate && (
+            <Tooltip title="编辑">
+              <Button size="small" type="text" icon={<EditOutlined />}
+                onClick={() => handleEdit(record)} />
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Tooltip title="删除">
+              <Button size="small" type="text" danger icon={<DeleteOutlined />}
+                onClick={() => handleDelete(record.id)} />
+            </Tooltip>
+          )}
         </Space>
       )
     }
@@ -202,16 +212,20 @@ export default function ContractList() {
           allowClear
         />
         <div style={{ flex: 1 }} />
-        <Button type="primary" icon={<PlusOutlined />}
-          onClick={() => handleOpenForm(null)}>
-          新增合同
-        </Button>
-        <Button icon={<DownloadOutlined />} onClick={() => {
-          const kw = keyword?.trim() || null
-          const params = new URLSearchParams()
-          if (kw) params.set('keyword', kw)
-          window.open(`/api/contract/export?${params.toString()}`)
-        }}>导出</Button>
+        {canCreate && (
+          <Button type="primary" icon={<PlusOutlined />}
+            onClick={() => handleOpenForm(null)}>
+            新增合同
+          </Button>
+        )}
+        {canExport && (
+          <Button icon={<DownloadOutlined />} onClick={() => {
+            const kw = keyword?.trim() || null
+            const params = new URLSearchParams()
+            if (kw) params.set('keyword', kw)
+            window.open(`/api/contract/export?${params.toString()}`)
+          }}>导出</Button>
+        )}
       </div>
 
       <div className="table-card">

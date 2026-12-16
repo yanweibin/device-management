@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom'
 import { Modal } from 'antd'
 import { supplierApi } from '../../api'
 import SupplierForm from './SupplierForm'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Title, Text } = Typography
 
@@ -95,6 +96,10 @@ function ContactList({ contacts }) {
 }
 
 export default function SupplierList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('supplier:create')
+  const canUpdate = hasPermission('supplier:update')
+  const canDelete = hasPermission('supplier:delete')
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState([])
@@ -155,7 +160,7 @@ export default function SupplierList() {
       render: (_, __, index) => index + 1
     },
     {
-      title: '施工单位名称',
+      title: '单位名称',
       dataIndex: 'name',
       ellipsis: true,
       render: (text, record) => (
@@ -223,14 +228,18 @@ export default function SupplierList() {
             <Button size="small" type="text" icon={<EyeOutlined />}
               onClick={() => navigate(`/supplier/${record.id}`)} />
           </Tooltip>
-          <Tooltip title="编辑">
-            <Button size="small" type="text" icon={<EditOutlined />}
-              onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Tooltip title="删除">
-            <Button size="small" type="text" danger icon={<DeleteOutlined />}
-              onClick={() => handleDelete(record.id)} />
-          </Tooltip>
+          {canUpdate && (
+            <Tooltip title="编辑">
+              <Button size="small" type="text" icon={<EditOutlined />}
+                onClick={() => handleEdit(record)} />
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Tooltip title="删除">
+              <Button size="small" type="text" danger icon={<DeleteOutlined />}
+                onClick={() => handleDelete(record.id)} />
+            </Tooltip>
+          )}
         </Space>
       )
     }
@@ -253,10 +262,12 @@ export default function SupplierList() {
           allowClear
         />
         <div style={{ flex: 1 }} />
-        <Button type="primary" icon={<PlusOutlined />}
-          onClick={() => { setEditRecord(null); setFormVisible(true) }}>
-          新增合作单位
-        </Button>
+        {canCreate && (
+          <Button type="primary" icon={<PlusOutlined />}
+            onClick={() => { setEditRecord(null); setFormVisible(true) }}>
+            新增合作单位
+          </Button>
+        )}
       </div>
 
       <div className="table-card">

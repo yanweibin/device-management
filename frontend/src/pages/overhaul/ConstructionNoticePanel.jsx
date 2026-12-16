@@ -4,6 +4,7 @@ import { PlusOutlined, FileTextOutlined, DeleteOutlined, SaveOutlined, UndoOutli
 import dayjs from 'dayjs'
 import { overhaulApi } from '../../api/overhaul'
 import { supplierApi, fieldOptionApi } from '../../api/index'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Text } = Typography
 
@@ -31,6 +32,11 @@ const EditableCell = ({ value, onChange, type, options, error, ...rest }) => {
 }
 
 export default function ConstructionNoticePanel({ planId, noticeMap, onRefresh, onEditNotice }) {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('notices:create')
+  const canUpdate = hasPermission('notices:update')
+  const canDelete = hasPermission('notices:delete')
+  const canExport = hasPermission('notices:export')
   const { message } = App.useApp()
   const [dataSource, setDataSource] = useState([])
   const [loading, setLoading] = useState(false)
@@ -313,27 +319,31 @@ export default function ConstructionNoticePanel({ planId, noticeMap, onRefresh, 
         const dirty = !!dirtyData[record.key]
         return (
           <Space size={4}>
-            {dirty && (
+            {canUpdate && dirty && (
               <Tooltip title="放弃本行修改">
                 <Button size="small" type="text" danger icon={<UndoOutlined />} onClick={() => discardRow(record.key)} />
               </Tooltip>
             )}
-            <Tooltip title="导出Word"><Button size="small" type="text" icon={<FileTextOutlined />}
-              onClick={async () => {
-                try {
-                  const res = await overhaulApi.exportConstructionNotice(record.id)
-                  const url = window.URL.createObjectURL(new Blob([res]))
-                  const a = document.createElement('a'); a.href = url
-                  const fname = (record.contractorName ? record.contractorName + '_' : '')
-                    + (record.projectName ? record.projectName + '_' : '')
-                    + (record.createdDate ? record.createdDate + '_' : '') + '施工通知单.docx'
-                  a.download = fname; a.click()
-                  window.URL.revokeObjectURL(url)
-                } catch { message.error('导出失败') }
-              }} /></Tooltip>
-            <Popconfirm title="确定删除？" onConfirm={() => handleDelete(record.id)}>
-              <Tooltip title="删除"><Button size="small" type="text" danger icon={<DeleteOutlined />} /></Tooltip>
-            </Popconfirm>
+            {canExport && (
+              <Tooltip title="导出Word"><Button size="small" type="text" icon={<FileTextOutlined />}
+                onClick={async () => {
+                  try {
+                    const res = await overhaulApi.exportConstructionNotice(record.id)
+                    const url = window.URL.createObjectURL(new Blob([res]))
+                    const a = document.createElement('a'); a.href = url
+                    const fname = (record.contractorName ? record.contractorName + '_' : '')
+                      + (record.projectName ? record.projectName + '_' : '')
+                      + (record.createdDate ? record.createdDate + '_' : '') + '施工通知单.docx'
+                    a.download = fname; a.click()
+                    window.URL.revokeObjectURL(url)
+                  } catch { message.error('导出失败') }
+                }} /></Tooltip>
+            )}
+            {canDelete && (
+              <Popconfirm title="确定删除？" onConfirm={() => handleDelete(record.id)}>
+                <Tooltip title="删除"><Button size="small" type="text" danger icon={<DeleteOutlined />} /></Tooltip>
+              </Popconfirm>
+            )}
           </Space>
         )
       },
@@ -429,7 +439,7 @@ export default function ConstructionNoticePanel({ planId, noticeMap, onRefresh, 
       <div style={{ marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Space>
           <Tag color="blue">{dataSource.length} 条记录</Tag>
-          {hasDirty && (
+          {canUpdate && hasDirty && (
             <>
               <Tag color="orange">{Object.keys(dirtyData).length} 行已修改</Tag>
               <Button type="primary" size="small" icon={<SaveOutlined />} onClick={handleSaveAll} loading={saving}>
@@ -444,7 +454,7 @@ export default function ConstructionNoticePanel({ planId, noticeMap, onRefresh, 
             {expandedRows.size === 0 ? '展开全部' : '收起全部'}
           </Button>
         </Space>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setAddModalOpen(true)}>新增行</Button>
+        {canCreate && <Button type="primary" icon={<PlusOutlined />} onClick={() => setAddModalOpen(true)}>新增行</Button>}
       </div>
       <Table
         columns={columns}

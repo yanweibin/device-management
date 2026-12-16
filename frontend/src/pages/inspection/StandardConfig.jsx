@@ -2,8 +2,11 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import { Table, Button, Space, Card, Input, InputNumber, Modal, Popconfirm, message, Tag, AutoComplete } from 'antd'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { inspectionApi, INSPECTION_ITEM_TYPE } from '../../api/inspection'
+import { useAuth } from '../../contexts/AuthContext'
 
 export default function StandardConfig({ checkItemType = INSPECTION_ITEM_TYPE }) {
+  const { hasPermission } = useAuth()
+  const canConfig = hasPermission('inspection:config')
   const [messageApi, contextHolder] = message.useMessage()
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState([])
@@ -125,10 +128,12 @@ export default function StandardConfig({ checkItemType = INSPECTION_ITEM_TYPE })
       title: '操作', width: 120,
       render: (_, record) => record.isGroup ? null : (
         <Space size="small">
-          <Button type="link" size="small" onClick={() => openEdit(record)}>编辑</Button>
-          <Popconfirm title="确定删除该标准值？" onConfirm={() => handleDelete(record.id)}>
-            <Button type="link" danger size="small">删除</Button>
-          </Popconfirm>
+          {canConfig && <Button type="link" size="small" onClick={() => openEdit(record)}>编辑</Button>}
+          {canConfig && (
+            <Popconfirm title="确定删除该标准值？" onConfirm={() => handleDelete(record.id)}>
+              <Button type="link" danger size="small">删除</Button>
+            </Popconfirm>
+          )}
         </Space>
       )
     }
@@ -141,7 +146,7 @@ export default function StandardConfig({ checkItemType = INSPECTION_ITEM_TYPE })
         extra={
           <Space>
             <Button icon={<ReloadOutlined />} onClick={loadData}>刷新</Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新增标准值</Button>
+            {canConfig && <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新增标准值</Button>}
           </Space>
         }
         style={{ borderRadius: 8 }}

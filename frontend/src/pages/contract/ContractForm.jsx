@@ -3,16 +3,44 @@ import { Form, Input, InputNumber, Select, DatePicker, Button, Row, Col, Table, 
 import { PlusOutlined, DeleteOutlined, UploadOutlined, UserOutlined, EditOutlined, SearchOutlined, MinusCircleOutlined } from '@ant-design/icons'
 import { supplierApi, contractApi, uploadApi, fieldOptionApi } from '../../api'
 import { validateIdCard, checkDuplicateIdCard } from '../../utils/validators'
+import { useFileIntake } from '../../hooks/useFileIntake'
+import { useAuth } from '../../contexts/AuthContext'
 import dayjs from 'dayjs'
 
 const { TextArea } = Input
 const { Dragger } = Upload
 
+// 附件上传校验规则（文件选择 与 剪贴板粘贴 共用，保证两条路径行为一致）
+const ATTACHMENT_ACCEPT = '.jpg,.jpeg,.png,.gif,.bmp,.doc,.docx,.xls,.xlsx,.pdf'
+const ALLOWED_ATTACHMENT_TYPES = [
+  'image/jpeg', 'image/png', 'image/gif', 'image/bmp',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/pdf'
+]
+const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024 // 10MB
+
+// 校验单个附件，通过返回 null，不通过返回错误提示文案
+const validateAttachment = (file) => {
+  if (!ALLOWED_ATTACHMENT_TYPES.includes(file.type)) {
+    return '仅支持图片、Word、Excel、PDF格式文件'
+  }
+  if (file.size >= MAX_ATTACHMENT_SIZE) {
+    return '文件大小不能超过10MB'
+  }
+  return null
+}
+
 export default function ContractForm({ open, record, typeOptions = [], completionStatusOptions = [], prefillData, onClose, onSuccess }) {
   const { message } = App.useApp()
+  const { hasPermission } = useAuth()
+  const canFieldCreate = hasPermission('field_management:create')
+  const canSupplierCreate = hasPermission('supplier:create')
   const [form] = Form.useForm()
   const [partners, setPartners] = useState([])
-  const [items, setItems] = useState([{ id: Date.now(), projectName: '', unit: '', quantity: null, unitPrice: null, projectContent: '', amount: 0 }])
+  const [items, setItems] = useState([{ id: Date.now(), projectName: '', unit: '', quantity: null, unitPrice: null, projectContent: '', remark: '', amount: 0 }])
   const [fileList, setFileList] = useState([])
   
   // 价格单位切换：'yuan' | 'wanYuan'（数据层始终存元，仅显示层换算）
@@ -98,14 +126,16 @@ export default function ContractForm({ open, record, typeOptions = [], completio
       <Col flex="auto">
         <Select {...selectProps} options={options} />
       </Col>
-      <Col flex="none">
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => openQuickAddModal(fieldCode, fieldName)}
-          title={`新增${fieldName}`}
-        />
-      </Col>
+      {canFieldCreate && (
+        <Col flex="none">
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => openQuickAddModal(fieldCode, fieldName)}
+            title={`新增${fieldName}`}
+          />
+        </Col>
+      )}
     </Row>
   )
 
@@ -177,9 +207,10 @@ export default function ContractForm({ open, record, typeOptions = [], completio
               quantity: item.quantity,
               unitPrice: item.unitPrice,
               projectContent: item.projectContent || '',
+              remark: item.remark || '',
               amount: item.quantity && item.unitPrice ? item.quantity * item.unitPrice : 0
             }))
-          : [{ id: Date.now(), projectName: '', unit: '', quantity: null, unitPrice: null, projectContent: '', amount: 0 }]
+          : [{ id: Date.now(), projectName: '', unit: '', quantity: null, unitPrice: null, projectContent: '', remark: '', amount: 0 }]
 
         setItems(initialItems)
 
@@ -224,7 +255,7 @@ export default function ContractForm({ open, record, typeOptions = [], completio
       } else {
         // 新增模式：重置表单
         form.resetFields()
-        setItems([{ id: Date.now(), projectName: '', unit: '', quantity: null, unitPrice: null, projectContent: '', amount: 0 }])
+        setItems([{ id: Date.now(), projectName: '', unit: '', quantity: null, unitPrice: null, projectContent: '', remark: '', amount: 0 }])
         setFileList([])
         setContactMode('manual')
         // 如果有预填数据，填充表单
@@ -238,6 +269,7 @@ export default function ContractForm({ open, record, typeOptions = [], completio
               quantity: null,
               unitPrice: null,
               projectContent: prefillData.projectContent || '',
+              remark: '',
               amount: 0,
             }])
           }
@@ -284,7 +316,7 @@ export default function ContractForm({ open, record, typeOptions = [], completio
 
   // 添加新行
   const handleAddItem = () => {
-    setItems([...items, { id: Date.now(), projectName: '', unit: '', quantity: null, unitPrice: null, amount: 0 }])
+    setItems([...items, { id: Date.now(), projectName: '', unit: '', quantity: null, unitPrice: null, projectContent: '', remark: '', amount: 0 }])
   }
 
   // 删除行
@@ -299,12 +331,36 @@ export default function ContractForm({ open, record, typeOptions = [], completio
     // 总金额由 items 状态驱动，无需手动同步 form
   }
 
+  // 统一文件采集（粘贴路径）：拖拽/粘贴/双击由 Hook 提供，校验与反馈与其他入口一致
+  const pasteZoneRef = useRef(null)
+  const { getRootProps: getPasteRootProps, uploading: pasteUploading, intake: pasteIntake } = useFileIntake({
+    accept: ATTACHMENT_ACCEPT,
+    acceptExts: ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.doc', '.docx', '.xls', '.xlsx', '.pdf'],
+    maxSize: MAX_ATTACHMENT_SIZE,
+    typeErrorMsg: '仅支持图片、Word、Excel、PDF格式文件',
+    sizeErrorMsg: '文件大小不能超过10MB',
+    successMsg: '已粘贴上传 {n} 个文件',
+    onUploaded: (results) => {
+      // 结构与 customRequest 上传成功后 AntD 交给 onChange 的对象保持一致
+      setFileList(prev => [...prev, ...results.map(r => ({
+        uid: `paste-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name: r.fileName,
+        status: 'done',
+        url: r.url,
+        size: r.fileSize,
+        category: 'contract',
+        response: { url: r.url, fileName: r.fileName, fileSize: r.fileSize },
+      }))])
+    },
+  })
+  const handlePaste = getPasteRootProps().onPaste
+
   // 文件上传配置 —— 真正上传到后端
   const uploadProps = {
     name: 'file',
     multiple: true,
     fileList: fileList,
-    accept: '.jpg,.jpeg,.png,.gif,.bmp,.doc,.docx,.xls,.xlsx,.pdf',
+    accept: ATTACHMENT_ACCEPT,
     // 自定义上传，调用 uploadApi
     customRequest: async ({ file, onSuccess: onUploadSuccess, onError, onProgress }) => {
       try {
@@ -320,20 +376,9 @@ export default function ContractForm({ open, record, typeOptions = [], completio
       }
     },
     beforeUpload: (file) => {
-      const allowedTypes = [
-        'image/jpeg', 'image/png', 'image/gif', 'image/bmp',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'application/pdf'
-      ]
-      if (!allowedTypes.includes(file.type)) {
-        message.error('仅支持图片、Word、Excel、PDF格式文件')
-        return Upload.LIST_IGNORE
-      }
-      if (file.size / 1024 / 1024 >= 10) {
-        message.error('文件大小不能超过10MB')
+      const err = validateAttachment(file)
+      if (err) {
+        message.error(err)
         return Upload.LIST_IGNORE
       }
       // 为文件添加默认类别
@@ -534,7 +579,7 @@ export default function ContractForm({ open, record, typeOptions = [], completio
       }
 
       // 过滤空行
-      const validItems = items.filter(item => item.projectName || item.quantity || item.unitPrice || item.projectContent)
+      const validItems = items.filter(item => item.projectName || item.quantity || item.unitPrice || item.projectContent || item.remark)
 
       if (validItems.length === 0) {
         message.error('请至少填写一个项目明细')
@@ -581,6 +626,7 @@ export default function ContractForm({ open, record, typeOptions = [], completio
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           projectContent: item.projectContent,
+          remark: item.remark,
           amount: item.amount
         })),
         attachments
@@ -616,18 +662,6 @@ export default function ContractForm({ open, record, typeOptions = [], completio
       )
     },
     {
-      title: '单位',
-      dataIndex: 'unit',
-      width: 80,
-      render: (text, record) => (
-        <Input
-          value={text}
-          placeholder="台、套"
-          onChange={e => handleItemChange(record.id, 'unit', e.target.value)}
-        />
-      )
-    },
-    {
       title: '数量',
       dataIndex: 'quantity',
       width: 90,
@@ -639,6 +673,18 @@ export default function ContractForm({ open, record, typeOptions = [], completio
           precision={3}
           placeholder="0"
           onChange={value => handleItemChange(record.id, 'quantity', value)}
+        />
+      )
+    },
+    {
+      title: '单位',
+      dataIndex: 'unit',
+      width: 80,
+      render: (text, record) => (
+        <Input
+          value={text}
+          placeholder="台、套"
+          onChange={e => handleItemChange(record.id, 'unit', e.target.value)}
         />
       )
     },
@@ -667,6 +713,19 @@ export default function ContractForm({ open, record, typeOptions = [], completio
           placeholder="具体工作范围、规格或服务内容"
           autoSize={{ minRows: 1, maxRows: 3 }}
           onChange={e => handleItemChange(record.id, 'projectContent', e.target.value)}
+        />
+      )
+    },
+    {
+      title: '备注',
+      dataIndex: 'remark',
+      width: 160,
+      render: (text, record) => (
+        <TextArea
+          value={text}
+          placeholder="备注信息"
+          autoSize={{ minRows: 1, maxRows: 3 }}
+          onChange={e => handleItemChange(record.id, 'remark', e.target.value)}
         />
       )
     },
@@ -752,14 +811,16 @@ export default function ContractForm({ open, record, typeOptions = [], completio
                     />
                   </Form.Item>
                 </Col>
-                <Col flex="none">
-                  <Button
-                    type="primary"
-                    icon={<PlusOutlined />}
-                    onClick={openQuickAddPartner}
-                    title="新增合作单位"
-                  />
-                </Col>
+                {canSupplierCreate && (
+                  <Col flex="none">
+                    <Button
+                      type="primary"
+                      icon={<PlusOutlined />}
+                      onClick={openQuickAddPartner}
+                      title="新增合作单位"
+                    />
+                  </Col>
+                )}
               </Row>
             </Form.Item>
           </Col>
@@ -820,11 +881,13 @@ export default function ContractForm({ open, record, typeOptions = [], completio
                   <Select allowClear placeholder="请选择" options={localTypeOptions} />
                 </Form.Item>
               </Col>
-              <Col flex="none" style={{ paddingBottom: 8 }}>
-                <Button type="primary" icon={<PlusOutlined />}
-                  onClick={() => openQuickAddModal('contract.type', '合同类型')}
-                  title="新增合同类型" />
-              </Col>
+              {canFieldCreate && (
+                <Col flex="none" style={{ paddingBottom: 8 }}>
+                  <Button type="primary" icon={<PlusOutlined />}
+                    onClick={() => openQuickAddModal('contract.type', '合同类型')}
+                    title="新增合同类型" />
+                </Col>
+              )}
             </Row>
           </Col>
           <Col span={6}>
@@ -839,11 +902,13 @@ export default function ContractForm({ open, record, typeOptions = [], completio
                   <Select placeholder="请选择" options={localCompletionStatusOptions} />
                 </Form.Item>
               </Col>
-              <Col flex="none" style={{ paddingBottom: 8 }}>
-                <Button type="primary" icon={<PlusOutlined />}
-                  onClick={() => openQuickAddModal('contract.completion_status', '完成状态')}
-                  title="新增完成状态" />
-              </Col>
+              {canFieldCreate && (
+                <Col flex="none" style={{ paddingBottom: 8 }}>
+                  <Button type="primary" icon={<PlusOutlined />}
+                    onClick={() => openQuickAddModal('contract.completion_status', '完成状态')}
+                    title="新增完成状态" />
+                </Col>
+              )}
             </Row>
           </Col>
           <Col span={6}>
@@ -891,7 +956,7 @@ export default function ContractForm({ open, record, typeOptions = [], completio
               pagination={false}
               size="small"
               bordered
-              scroll={{ x: 700 }}
+              scroll={{ x: 980 }}
             />
           </Col>
 
@@ -907,15 +972,27 @@ export default function ContractForm({ open, record, typeOptions = [], completio
                 </span>
               }
             >
-              <Dragger {...uploadProps}>
-                <p className="ant-upload-drag-icon">
-                  <UploadOutlined style={{ fontSize: 48, color: '#1677ff' }} />
-                </p>
-                <p className="ant-upload-text">点击或拖拽文件到此区域上传</p>
-                <p className="ant-upload-hint">
-                  支持图片、Word、Excel、PDF格式，单个文件不超过10MB。上传后可在文件列表中选择类别和重命名。
-                </p>
-              </Dragger>
+              <div
+                ref={pasteZoneRef}
+                tabIndex={0}
+                onPaste={handlePaste}
+                onFocus={e => { e.currentTarget.style.borderColor = '#1677ff' }}
+                onBlur={e => { e.currentTarget.style.borderColor = 'transparent' }}
+                style={{ border: '2px dashed transparent', borderRadius: 8, outline: 'none', transition: 'border-color 0.2s' }}
+              >
+                <Dragger {...uploadProps}>
+                  <p className="ant-upload-drag-icon">
+                    <UploadOutlined style={{ fontSize: 48, color: '#1677ff' }} />
+                  </p>
+                  <p className="ant-upload-text">点击、拖拽文件到此区域，或聚焦后按 Ctrl+V 粘贴上传</p>
+                  <p className="ant-upload-hint">
+                    支持图片、Word、Excel、PDF格式，单个文件不超过10MB。上传后可在文件列表中选择类别和重命名。
+                  </p>
+                  <p className="ant-upload-hint" style={{ color: pasteUploading ? '#1677ff' : '#999' }}>
+                    {pasteUploading ? '粘贴文件上传中…' : '💡 从别处复制文件后，点击此区域再按 Ctrl+V 即可粘贴上传'}
+                  </p>
+                </Dragger>
+              </div>
             </Form.Item>
           </Col>
 

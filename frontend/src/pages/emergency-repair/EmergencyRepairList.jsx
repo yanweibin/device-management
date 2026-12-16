@@ -14,11 +14,16 @@ import { equipmentApi } from '../../api/index'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
 import EmergencyRepairForm from './EmergencyRepairForm'
 import dayjs from 'dayjs'
+import { useAuth } from '../../contexts/AuthContext'
 
 const STATUS_LABELS = { pending: '待处理', in_progress: '处理中', completed: '已完成' }
 const STATUS_COLORS = { pending: 'red', in_progress: 'processing', completed: 'green' }
 
 export default function EmergencyRepairList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('emergency_repair:create')
+  const canUpdate = hasPermission('emergency_repair:update')
+  const canDelete = hasPermission('emergency_repair:delete')
   const navigate = useNavigate()
   const { getOptions } = useFieldOptions()
   const [loading, setLoading] = useState(false)
@@ -197,10 +202,13 @@ export default function EmergencyRepairList() {
       fixed: 'right',
       render: (_, record) => (
         <Space size="small">
-          <Button type="link" size="small" onClick={() => handleEdit(record)}>编辑</Button>
-          <Popconfirm title="确定删除该记录？" onConfirm={() => handleDelete(record.id)}>
-            <Button type="link" danger size="small">删除</Button>
-          </Popconfirm>
+          {canUpdate && <Button type="link" size="small" onClick={() => handleEdit(record)}>编辑</Button>}
+          {canDelete && (
+            <Popconfirm title="确定删除该记录？" onConfirm={() => handleDelete(record.id)}>
+              <Button type="link" danger size="small">删除</Button>
+            </Popconfirm>
+          )}
+          {!canUpdate && !canDelete && <span style={{ color: '#bbb' }}>—</span>}
         </Space>
       )
     }
@@ -284,7 +292,9 @@ export default function EmergencyRepairList() {
                 setPagination({ page: 1, pageSize: 20 })
                 setTimeout(() => loadData(1, 20), 0)
               }}>重置</Button>
-              <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>新建抢修记录</Button>
+              {canCreate && (
+                <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>新建抢修记录</Button>
+              )}
             </Space>
           </Col>
         </Row>

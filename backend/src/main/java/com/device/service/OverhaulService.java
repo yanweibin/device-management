@@ -1542,7 +1542,14 @@ public class OverhaulService {
             if (endDate != null && rec.getAcceptanceDate() != null
                     && rec.getAcceptanceDate().isAfter(LocalDate.parse(endDate))) continue;
 
-            String statusLabel = "已出具验收单";
+            // 独立验收单附件（uploads/acceptance-record/ 目录；与检修项目附件隔离）
+            Long recPdfCount = acceptanceAttachmentMapper.selectCount(
+                new LambdaQueryWrapper<AcceptanceAttachment>()
+                    .eq(AcceptanceAttachment::getRecordId, rec.getId())
+                    .likeRight(AcceptanceAttachment::getFilePath, "uploads/acceptance-record/"));
+            boolean recHasPdf = recPdfCount != null && recPdfCount > 0;
+
+            String statusLabel = recHasPdf ? "已上传附件" : "已出具验收单";
             if (status != null && !status.isEmpty() && !statusLabel.equals(status)) continue;
 
             Map<String, Object> row = new LinkedHashMap<>();
@@ -1557,8 +1564,8 @@ public class OverhaulService {
             row.put("planStartDate", rec.getStartDate());
             row.put("planEndDate", rec.getEndDate());
             row.put("acceptance", rec.getAcceptanceJson());
-            row.put("hasPdf", false);
-            row.put("pdfCount", 0);
+            row.put("hasPdf", recHasPdf);
+            row.put("pdfCount", recPdfCount == null ? 0 : recPdfCount.intValue());
             row.put("statusLabel", statusLabel);
             row.put("source", "standalone");
             row.put("sourceLabel", "独立验收单");

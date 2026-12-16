@@ -4,8 +4,14 @@ import { SearchOutlined, ReloadOutlined, PlusOutlined, EditOutlined, DeleteOutli
 import { useNavigate } from 'react-router-dom'
 import { overhaulApi } from '../../api/overhaul'
 import PermitModal from './PermitModal'
+import { useAuth } from '../../contexts/AuthContext'
 
 export default function SafetyPermitList() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('notices:create')
+  const canUpdate = hasPermission('notices:update')
+  const canDelete = hasPermission('notices:delete')
+  const canExport = hasPermission('notices:export')
   const navigate = useNavigate()
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(false)
@@ -69,12 +75,18 @@ export default function SafetyPermitList() {
             <Tooltip title="跳转检修计划"><Button size="small" type="link" icon={<SafetyOutlined />}
               onClick={() => navigate(`/overhaul/${r.planId}`)} /></Tooltip>
           ) : null}
-          <Tooltip title="编辑"><Button size="small" type="text" icon={<EditOutlined />}
-            onClick={() => { setEditRecord(r); setModalOpen(true) }} /></Tooltip>
-          <Tooltip title="导出Word"><Button size="small" type="text" icon={<DownloadOutlined />}
-            onClick={() => handleExport(r)} /></Tooltip>
-          <Tooltip title="删除"><Button size="small" type="text" danger icon={<DeleteOutlined />}
-            onClick={() => handleDelete(r)} /></Tooltip>
+          {canUpdate && (
+            <Tooltip title="编辑"><Button size="small" type="text" icon={<EditOutlined />}
+              onClick={() => { setEditRecord(r); setModalOpen(true) }} /></Tooltip>
+          )}
+          {canExport && (
+            <Tooltip title="导出Word"><Button size="small" type="text" icon={<DownloadOutlined />}
+              onClick={() => handleExport(r)} /></Tooltip>
+          )}
+          {canDelete && (
+            <Tooltip title="删除"><Button size="small" type="text" danger icon={<DeleteOutlined />}
+              onClick={() => handleDelete(r)} /></Tooltip>
+          )}
         </Space>
       )},
   ]
@@ -88,8 +100,10 @@ export default function SafetyPermitList() {
               onChange={e => setKeyword(e.target.value)} prefix={<SearchOutlined />} />
           </Col>
           <Col><Button icon={<ReloadOutlined />} onClick={load} /></Col>
-          <Col><Button type="primary" icon={<PlusOutlined />}
-            onClick={() => { setEditRecord(null); setModalOpen(true) }}>新建许可单</Button></Col>
+          {canCreate && (
+            <Col><Button type="primary" icon={<PlusOutlined />}
+              onClick={() => { setEditRecord(null); setModalOpen(true) }}>新建许可单</Button></Col>
+          )}
         </Row>
       </Card>
       <Table columns={columns} dataSource={filtered} rowKey="id"

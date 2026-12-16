@@ -76,6 +76,7 @@ public class ContractDTO {
         private BigDecimal unitPrice;
 
         private String projectContent;
+        private String remark;
         private BigDecimal amount;
     }
 

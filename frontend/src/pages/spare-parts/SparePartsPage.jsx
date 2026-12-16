@@ -6,10 +6,15 @@ import {
   PlusOutlined, SearchOutlined, EditOutlined, DeleteOutlined
 } from '@ant-design/icons'
 import { sparePartApi } from '../../api/spareParts'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Title } = Typography
 
 export default function SparePartsPage() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('spare_parts:create')
+  const canUpdate = hasPermission('spare_parts:update')
+  const canDelete = hasPermission('spare_parts:delete')
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(false)
   const [total, setTotal] = useState(0)
@@ -77,10 +82,15 @@ export default function SparePartsPage() {
       title: '操作', width: 140, fixed: 'right',
       render: (_, record) => (
         <Space size="small">
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)}>编辑</Button>
-          <Popconfirm title="确定删除？" onConfirm={() => handleDelete(record.id)}>
-            <Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button>
-          </Popconfirm>
+          {canUpdate && (
+            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)}>编辑</Button>
+          )}
+          {canDelete && (
+            <Popconfirm title="确定删除？" onConfirm={() => handleDelete(record.id)}>
+              <Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button>
+            </Popconfirm>
+          )}
+          {!canUpdate && !canDelete && <span style={{ color: '#bbb' }}>—</span>}
         </Space>
       )
     }
@@ -119,7 +129,7 @@ export default function SparePartsPage() {
             ]}
           />
         </Space>
-        <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增备件</Button>
+        {canCreate && <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增备件</Button>}
       </div>
 
       <Table

@@ -4,6 +4,7 @@ import { PlusOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { inspectionCycleConfigApi } from '../../api'
 import { ActionIcon, ConfirmActionIcon } from '../special-equipment/ActionIcon'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
+import { useAuth } from '../../contexts/AuthContext'
 
 const { Text } = Typography
 
@@ -12,6 +13,10 @@ const { Text } = Typography
  * 按「特种设备类别」统一配置定检周期（年，保留1位小数），该类别下所有特种设备自动继承。
  */
 export default function InspectionCycleConfigPage() {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('inspection_cycle_config:create')
+  const canUpdate = hasPermission('inspection_cycle_config:update')
+  const canDelete = hasPermission('inspection_cycle_config:delete')
   const { message } = App.useApp()
   const { getOptions } = useFieldOptions()
   const [list, setList] = useState([])
@@ -93,9 +98,11 @@ export default function InspectionCycleConfigPage() {
       width: 88,
       render: (_, r) => (
         <Space size={2}>
-          <ActionIcon icon={<EditOutlined />} label="修改配置" onClick={() => openEdit(r)} />
-          <ConfirmActionIcon icon={<DeleteOutlined />} label="删除配置"
-            title="确认删除该配置？" onConfirm={() => handleDelete(r.id)} />
+          {canUpdate && <ActionIcon icon={<EditOutlined />} label="修改配置" onClick={() => openEdit(r)} />}
+          {canDelete && (
+            <ConfirmActionIcon icon={<DeleteOutlined />} label="删除配置"
+              title="确认删除该配置？" onConfirm={() => handleDelete(r.id)} />
+          )}
         </Space>
       )
     }
@@ -104,7 +111,7 @@ export default function InspectionCycleConfigPage() {
   return (
     <Card
       title="特种设备定检周期配置"
-      extra={<Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增配置</Button>}
+      extra={canCreate && <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增配置</Button>}
     >
       <Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
         按「特种设备类别」统一维护定检周期（单位：年，保留1位小数）。特种设备台账选择类别后自动继承周期，并结合「上次定期检验日期」自动计算「下次定期检验日期」。

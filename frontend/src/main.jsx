@@ -6,6 +6,7 @@ import dayjs from 'dayjs'
 import isBetween from 'dayjs/plugin/isBetween'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
 import AppRoot from './App'
+import { AuthProvider } from './contexts/AuthContext'
 import { FieldOptionProvider } from './contexts/FieldOptionContext'
 import 'antd/dist/reset.css'
 import './index.css'
@@ -21,9 +22,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     }
   }}>
     <App>
-      <FieldOptionProvider>
-        <AppRoot />
-      </FieldOptionProvider>
+      <AuthProvider>
+        <FieldOptionProvider>
+          <AppRoot />
+        </FieldOptionProvider>
+      </AuthProvider>
     </App>
   </ConfigProvider>
 )

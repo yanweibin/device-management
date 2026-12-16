@@ -42,6 +42,13 @@ export default function SupplierForm({ open, record, onClose, onSuccess }) {
     try {
       const values = await form.validateFields()
 
+      // 单位名称去除首尾空格后再提交；空名称直接拦截
+      const trimmedName = (values.name || '').trim()
+      if (!trimmedName) {
+        form.setFields([{ name: 'name', errors: ['请输入单位名称'] }])
+        return
+      }
+
       // 检查身份证号在同一表单内是否重复
       const duplicateCheck = checkDuplicateIdCard(values.contacts)
       if (duplicateCheck.hasDuplicate) {
@@ -61,7 +68,7 @@ export default function SupplierForm({ open, record, onClose, onSuccess }) {
       })
 
       const payload = {
-        name: values.name,
+        name: trimmedName,
         remark: values.remark,
         contacts: cleanedContacts
       }
@@ -76,7 +83,8 @@ export default function SupplierForm({ open, record, onClose, onSuccess }) {
       onSuccess()
     } catch (e) {
       if (e?.errorFields) return
-      message.error('保存失败')
+      // 展示后端返回的明确提示（如单位名称重复）
+      message.error(e?.message || '保存失败')
     }
   }
 
@@ -94,10 +102,10 @@ export default function SupplierForm({ open, record, onClose, onSuccess }) {
       <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
         <Form.Item
           name="name"
-          label="施工单位名称"
-          rules={[{ required: true, message: '请输入施工单位名称' }]}
+          label="单位名称"
+          rules={[{ required: true, message: '请输入单位名称' }]}
         >
-          <Input placeholder="请输入施工单位全称" />
+          <Input placeholder="请输入单位全称" />
         </Form.Item>
 
         <Divider orientation="left">联系人信息</Divider>

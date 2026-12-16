@@ -15,10 +15,12 @@ import {
   BarChartOutlined, CloseOutlined, ThunderboltOutlined, HistoryOutlined
 } from '@ant-design/icons'
 import { equipmentApi, equipmentImageApi, uploadApi, supplierApi, contractApi } from '../../api'
+import { useFileIntake } from '../../hooks/useFileIntake'
 import { overhaulApi } from '../../api/overhaul'
 import { emergencyRepairApi } from '../../api/emergencyRepair'
 import { documentApi } from '../../api/document'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
+import { useAuth } from '../../contexts/AuthContext'
 const EquipmentForm = React.lazy(() => import('./EquipmentForm'))
 import EquipmentSubTree from './EquipmentSubTree'
 import DocumentTab from './DocumentTab'
@@ -172,10 +174,13 @@ function PartTypeTag({ partType }) {
 
 // ─── 图片管理 Tab 内容 ─────────────────────────────────────────────────
 function ImageTabContent({ equipmentId }) {
+  const { hasPermission } = useAuth()
+  const canUpload = hasPermission('equipment:create')
+  const canUpdate = hasPermission('equipment:update')
+  const canDelete = hasPermission('equipment:delete')
   const [images, setImages] = useState([])
   const [loading, setLoading] = useState(false)
   const [uploadType, setUploadType] = useState('appearance')
-  const [uploading, setUploading] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewSrc, setPreviewSrc] = useState('')
   const fileInputRef = useRef()
@@ -192,52 +197,34 @@ function ImageTabContent({ equipmentId }) {
 
   useEffect(() => { loadImages() }, [loadImages])
 
-  const doUploadFiles = async (files) => {
-    const overSize = files.filter(f => f.size > 5 * 1024 * 1024)
-    if (overSize.length) message.warning(`${overSize.length} 张图片超过 5MB 已跳过`)
-    const validFiles = files.filter(f => f.size <= 5 * 1024 * 1024)
-    if (!validFiles.length) return
-    setUploading(true)
-    let ok = 0
-    for (const file of validFiles) {
-      try {
-        const uploadRes = await uploadApi.upload(file)
-        const uploadData = uploadRes.data
-        await equipmentImageApi.save(equipmentId, {
-          imageType: uploadType,
-          fileName: uploadData.fileName || file.name,
-          displayName: uploadData.fileName || file.name,
-          fileUrl: uploadData.url,
-          fileSize: uploadData.fileSize || file.size
-        })
-        ok++
-      } catch { message.error(`「${file.name}」上传失败`) }
-    }
-    if (ok > 0) { message.success(`成功上传 ${ok} 张图片`); await loadImages() }
-    setUploading(false)
-  }
+  // 图片类型用 ref 同步，确保上传回调拿到最新选择
+  const uploadTypeRef = useRef(uploadType)
+  useEffect(() => { uploadTypeRef.current = uploadType }, [uploadType])
 
-  const handleFileChange = async (e) => {
-    const files = Array.from(e.target.files || [])
-    if (!files.length) return
-    await doUploadFiles(files)
-    e.target.value = ''
-  }
-
-  const handlePaste = async (e) => {
-    const items = e.clipboardData?.items
-    if (!items || !items.length) return
-    const files = []
-    for (const item of items) {
-      if (item.type.startsWith('image/')) {
-        const file = item.getAsFile()
-        if (file) files.push(file)
+  // 统一文件采集：拖拽 / 粘贴 / 双击选择
+  const { getRootProps, getInputProps, intake, uploading, dragging } = useFileIntake({
+    accept: 'image/jpeg,image/png,image/gif,image/webp',
+    acceptTypes: ['image/'],
+    maxSize: 5 * 1024 * 1024,
+    successMsg: '',
+    onUploaded: async (results) => {
+      let ok = 0
+      for (const r of results) {
+        try {
+          await equipmentImageApi.save(equipmentId, {
+            imageType: uploadTypeRef.current,
+            fileName: r.fileName,
+            displayName: r.fileName,
+            fileUrl: r.url,
+            fileSize: r.fileSize,
+          })
+          ok++
+        } catch { message.error(`「${r.fileName}」保存失败`) }
       }
-    }
-    if (!files.length) return
-    e.preventDefault()
-    await doUploadFiles(files)
-  }
+      if (ok > 0) { message.success(`成功上传 ${ok} 张图片`); await loadImages() }
+    },
+  })
+  const handlePaste = getRootProps().onPaste
 
   const handleSetCover = async (img) => {
     try { await equipmentImageApi.setCover(img.id); message.success('已设为封面'); await loadImages() }
@@ -279,17 +266,19 @@ function ImageTabContent({ equipmentId }) {
             <EyeOutlined style={{ color: '#fff', fontSize: 18, cursor: 'pointer' }}
               onClick={() => { setPreviewSrc(img.fileUrl); setPreviewOpen(true) }} />
           </Tooltip>
-          {showCover && !img.isCover && (
+          {canUpdate && showCover && !img.isCover && (
             <Tooltip title="设为封面">
               <StarOutlined style={{ color: '#faad14', fontSize: 18, cursor: 'pointer' }}
                 onClick={() => handleSetCover(img)} />
             </Tooltip>
           )}
-          <Popconfirm title="确认删除此图片？" onConfirm={() => handleDelete(img)} okType="danger" okText="删除" cancelText="取消">
-            <Tooltip title="删除">
-              <DeleteOutlined style={{ color: '#ff4d4f', fontSize: 18, cursor: 'pointer' }} />
-            </Tooltip>
-          </Popconfirm>
+          {canDelete && (
+            <Popconfirm title="确认删除此图片？" onConfirm={() => handleDelete(img)} okType="danger" okText="删除" cancelText="取消">
+              <Tooltip title="删除">
+                <DeleteOutlined style={{ color: '#ff4d4f', fontSize: 18, cursor: 'pointer' }} />
+              </Tooltip>
+            </Popconfirm>
+          )}
         </div>
       </div>
       {/* 封面角标 */}
@@ -307,24 +296,32 @@ function ImageTabContent({ equipmentId }) {
 
   return (
     <Spin spinning={loading} tabIndex={0} onPaste={handlePaste}>
-      {/* 上传区 */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20,
-        padding: '12px 16px', background: '#fafafa', border: '1px dashed #d9d9d9', borderRadius: 8
-      }}>
+      {/* 上传区：拖拽 / 双击选择 / Ctrl+V 粘贴（粘贴监听在外层 Spin） */}
+      {canUpload && (
+      <div
+        onDragOver={getRootProps().onDragOver}
+        onDragEnter={getRootProps().onDragEnter}
+        onDragLeave={getRootProps().onDragLeave}
+        onDrop={getRootProps().onDrop}
+        onDoubleClick={getRootProps().onDoubleClick}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20,
+          padding: '12px 16px', background: dragging ? '#e6f7ff' : '#fafafa', border: `1px ${dragging ? 'dashed #1677ff' : 'dashed #d9d9d9'}`, borderRadius: 8, transition: 'all 0.2s'
+        }}
+      >
         <span style={{ fontSize: 13, color: '#555', whiteSpace: 'nowrap' }}>上传类型：</span>
         <Radio.Group value={uploadType} onChange={e => setUploadType(e.target.value)}>
           <Radio value="appearance">外观照片</Radio>
           <Radio value="nameplate">铭牌照片</Radio>
         </Radio.Group>
         <Button icon={uploading ? <LoadingOutlined /> : <UploadOutlined />} disabled={uploading}
-          onClick={() => fileInputRef.current?.click()}>
+          onClick={getRootProps().onDoubleClick}>
           {uploading ? '上传中...' : '选择图片上传'}
         </Button>
-        <Text type="secondary" style={{ fontSize: 12 }}>支持 JPG/PNG/WebP/GIF，单张不超过 5MB，可多选，也可直接粘贴图片</Text>
-        <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp"
-          style={{ display: 'none' }} onChange={handleFileChange} />
+        <Text type="secondary" style={{ fontSize: 12 }}>支持 JPG/PNG/WebP/GIF，单张不超过 5MB，可拖拽、双击此区域或按 Ctrl+V 粘贴图片</Text>
+        <input {...getInputProps()} style={{ display: 'none' }} />
       </div>
+      )}
 
       {/* 外观照片 */}
       <div style={{ marginBottom: 24 }}>
@@ -600,6 +597,10 @@ export default function EquipmentDetail() {
 
   // 字段库选项（从全局缓存读取）
   const { getOptions, getTree } = useFieldOptions()
+  const { hasPermission } = useAuth()
+  const canUpdate = hasPermission('equipment:update')
+  const canCreateOverhaul = hasPermission('overhaul:create')
+  const canCreateRepair = hasPermission('emergency_repair:create')
 
   // 加载字段库选项
   useEffect(() => {
@@ -731,9 +732,15 @@ export default function EquipmentDetail() {
           {detail.status === 1 ? '在用' : '停用'}
         </Tag>
         <div style={{ flex: 1 }} />
-        <Button icon={<EditOutlined />} onClick={() => { setEditLoading(true); setFormVisible(true) }}>编辑</Button>
-        <Button icon={<ToolOutlined />} onClick={() => setOverhaulModalOpen(true)}>列入检修</Button>
-        <Button icon={<ThunderboltOutlined />} onClick={() => setRepairModalOpen(true)}>抢修记录</Button>
+        {canUpdate && (
+          <Button icon={<EditOutlined />} onClick={() => { setEditLoading(true); setFormVisible(true) }}>编辑</Button>
+        )}
+        {canCreateOverhaul && (
+          <Button icon={<ToolOutlined />} onClick={() => setOverhaulModalOpen(true)}>列入检修</Button>
+        )}
+        {canCreateRepair && (
+          <Button icon={<ThunderboltOutlined />} onClick={() => setRepairModalOpen(true)}>抢修记录</Button>
+        )}
       </div>
 
       {/* 基础信息卡片 */}

@@ -16,6 +16,7 @@ import CraneUsageForm, { SESSION_COLUMN_WIDTHS } from './CraneUsageForm'
 import dayjs from 'dayjs'
 import { calculate } from '../../utils/settlementPeriodCalculator'
 import { DEFAULT_SETTLEMENT_CONFIG } from '../../utils/constants'
+import { useAuth } from '../../contexts/AuthContext'
 
 const resolvePhotoUrl = (url) => {
   if (!url) return ''
@@ -119,6 +120,11 @@ function calcModalWidth(columnWidths) {
 
 export default function CraneUsageList() {
   const navigate = useNavigate()
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('crane_usage:create')
+  const canUpdate = hasPermission('crane_usage:update')
+  const canDelete = hasPermission('crane_usage:delete')
+  const canExport = hasPermission('crane_usage:export')
   const { getOptions } = useFieldOptions()
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState([])
@@ -435,20 +441,26 @@ export default function CraneUsageList() {
           <Tooltip title="查看">
             <Button type="text" size="small" icon={<EyeOutlined />} onClick={() => handleView(r.recordId)} />
           </Tooltip>
-          <Tooltip title="修改">
-            <Button type="text" size="small" icon={<EditOutlined />} onClick={() => handleEdit(r.recordId)} />
-          </Tooltip>
+          {canUpdate && (
+            <Tooltip title="修改">
+              <Button type="text" size="small" icon={<EditOutlined />} onClick={() => handleEdit(r.recordId)} />
+            </Tooltip>
+          )}
           <Tooltip title="打印">
             <Button type="text" size="small" icon={<PrinterOutlined />} onClick={() => handlePrint(r.recordId)} />
           </Tooltip>
-          <Tooltip title="导出">
-            <Button type="text" size="small" icon={<DownloadOutlined />} onClick={() => handleExport(r.recordId)} />
-          </Tooltip>
-          <Tooltip title="删除">
-            <Popconfirm title="确定删除该记录？" onConfirm={() => handleDelete(r.recordId)}>
-              <Button type="text" danger size="small" icon={<DeleteOutlined />} />
-            </Popconfirm>
-          </Tooltip>
+          {canExport && (
+            <Tooltip title="导出">
+              <Button type="text" size="small" icon={<DownloadOutlined />} onClick={() => handleExport(r.recordId)} />
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Tooltip title="删除">
+              <Popconfirm title="确定删除该记录？" onConfirm={() => handleDelete(r.recordId)}>
+                <Button type="text" danger size="small" icon={<DeleteOutlined />} />
+              </Popconfirm>
+            </Tooltip>
+          )}
         </Space>
       ),
       onCell: (r) => ({
@@ -583,9 +595,13 @@ export default function CraneUsageList() {
                 setFilters({ keyword: '', workshop: undefined, year: undefined, month: undefined })
                 setTimeout(() => loadData(), 0)
               }}>重置</Button>
-              <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>新增吊车使用记录</Button>
+              {canCreate && (
+                <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>新增吊车使用记录</Button>
+              )}
               <Button icon={<BarChartOutlined />} onClick={() => navigate('/crane-usage/cost-stats')}>费用统计</Button>
-              <Button icon={<DownloadOutlined />} onClick={handleExportAll}>导出全部记录</Button>
+              {canExport && (
+                <Button icon={<DownloadOutlined />} onClick={handleExportAll}>导出全部记录</Button>
+              )}
             </Space>
           </Col>
         </Row>

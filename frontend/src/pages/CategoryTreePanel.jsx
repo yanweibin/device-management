@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Tree, Dropdown, Modal, Form, Input, message, Typography } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, FolderOutlined } from '@ant-design/icons'
 import { deviceCategoryApi } from '../api'
+import { useAuth } from '../contexts/AuthContext'
 
 const { Text } = Typography
 
@@ -16,6 +17,10 @@ const { Text } = Typography
  *  - onRefresh: () => void 数据刷新回调
  */
 export default function CategoryTreePanel({ treeData, selectedKeys, onSelect, onRefresh }) {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('device_category:create')
+  const canUpdate = hasPermission('device_category:update')
+  const canDelete = hasPermission('device_category:delete')
   const [contextMenuNode, setContextMenuNode] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [modalMode, setModalMode] = useState('add') // 'add' | 'edit'
@@ -24,29 +29,35 @@ export default function CategoryTreePanel({ treeData, selectedKeys, onSelect, on
   // 右键菜单项
   const getContextMenuItems = () => {
     const isRoot = !contextMenuNode || contextMenuNode.parentId === null || contextMenuNode.parentId === undefined
-    return [
-      {
+    const items = []
+    if (canCreate) {
+      items.push({
         key: 'add-child',
         label: '添加子类型',
         icon: <PlusOutlined />,
         onClick: () => openModal('add')
-      },
-      {
+      })
+    }
+    if (canUpdate) {
+      items.push({
         key: 'edit',
         label: '编辑',
         icon: <EditOutlined />,
         onClick: () => openModal('edit')
-      },
-      { type: 'divider' },
-      {
+      })
+    }
+    if (canDelete) {
+      if (items.length > 0) items.push({ type: 'divider' })
+      items.push({
         key: 'delete',
         label: '删除',
         icon: <DeleteOutlined />,
         danger: true,
         disabled: isRoot && hasChildren(contextMenuNode),
         onClick: () => handleDelete()
-      }
-    ]
+      })
+    }
+    return items
   }
 
   /** 判断节点是否有子节点 */
@@ -171,24 +182,26 @@ export default function CategoryTreePanel({ treeData, selectedKeys, onSelect, on
         alignItems: 'center'
       }}>
         <span>标准类型树</span>
-        <Dropdown
-          menu={{
-            items: [
-              {
-                key: 'add-root',
-                label: '添加根类型',
-                icon: <PlusOutlined />,
-                onClick: () => {
-                  setContextMenuNode(null)
-                  openModal('add')
+        {canCreate && (
+          <Dropdown
+            menu={{
+              items: [
+                {
+                  key: 'add-root',
+                  label: '添加根类型',
+                  icon: <PlusOutlined />,
+                  onClick: () => {
+                    setContextMenuNode(null)
+                    openModal('add')
+                  }
                 }
-              }
-            ]
-          }}
-          trigger={['click']}
-        >
-          <PlusOutlined style={{ cursor: 'pointer', color: '#1890ff', fontSize: 14 }} />
-        </Dropdown>
+              ]
+            }}
+            trigger={['click']}
+          >
+            <PlusOutlined style={{ cursor: 'pointer', color: '#1890ff', fontSize: 14 }} />
+          </Dropdown>
+        )}
       </div>
 
       {treeData && treeData.length > 0 ? (

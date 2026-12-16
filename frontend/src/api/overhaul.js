@@ -39,6 +39,9 @@ export const overhaulApi = {
   exportAcceptance: (itemId, acceptanceData, mode = 'attachment') => request.post(`/overhaul/items/${itemId}/acceptance/export`, acceptanceData, { params: { mode }, responseType: 'blob' }),
   uploadAcceptancePdf: (itemId, formData) => request.post(`/overhaul/items/${itemId}/acceptance/upload`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
   getAcceptanceAttachments: (itemId) => request.get(`/overhaul/items/${itemId}/acceptance/attachments`),
+  // 独立验收单附件（acceptance_record 维度）
+  uploadAcceptanceRecordPdf: (recordId, formData) => request.post(`/overhaul/acceptance-records/${recordId}/attachments`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  getAcceptanceRecordAttachments: (recordId) => request.get(`/overhaul/acceptance-records/${recordId}/attachments`),
   deleteAcceptanceAttachment: (attId) => request.delete(`/overhaul/acceptance/attachments/${attId}`),
   getAcceptanceList: (params) => request.get('/overhaul/acceptance-list', { params }),
   uploadSignedAcceptance: (itemId, formData) => request.post(`/overhaul/items/${itemId}/acceptance/upload-signed`, formData),

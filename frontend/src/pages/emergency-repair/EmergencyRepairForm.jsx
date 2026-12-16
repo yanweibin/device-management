@@ -8,6 +8,7 @@ import { emergencyRepairApi } from '../../api/emergencyRepair'
 import { equipmentApi } from '../../api/index'
 import AcceptanceModal from '../overhaul/AcceptanceModal'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
+import { useAuth } from '../../contexts/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import dayjs from 'dayjs'
 
@@ -16,6 +17,8 @@ const EmergencyRepairForm = forwardRef(function EmergencyRepairForm({ recordId, 
   const [form] = Form.useForm()
   const [messageApi, contextHolder] = message.useMessage()
   const { getOptions } = useFieldOptions()
+  const { hasPermission } = useAuth()
+  const canAcceptance = hasPermission('emergency_repair:acceptance')
   const [loading, setLoading] = useState(false)
   const [parts, setParts] = useState([])
   const [subEquipmentRows, setSubEquipmentRows] = useState([])
@@ -554,7 +557,7 @@ const EmergencyRepairForm = forwardRef(function EmergencyRepairForm({ recordId, 
           if (method !== 'outside') return null
           return (
             <>
-              {recordId && (
+              {recordId && canAcceptance && (
                 <div style={{ marginBottom: 16 }}>
                   <Button
                     type="primary"

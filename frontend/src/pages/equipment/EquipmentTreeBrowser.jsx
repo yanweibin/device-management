@@ -14,6 +14,7 @@ import {
 } from '@ant-design/icons'
 import { equipmentApi } from '../../api'
 import { useFieldOptions } from '../../contexts/FieldOptionContext'
+import { useAuth } from '../../contexts/AuthContext'
 import SelectChildEquipmentModal from './SelectChildEquipmentModal'
 
 const { Text } = Typography
@@ -200,6 +201,8 @@ function NoChildrenAncestorView({ rootId, rootLevelDepth }) {
  *   - 两套功能互相独立，不干扰
  */
 export default function EquipmentTreeBrowser({ rootId, rootLevelDepth = 1, onRefresh }) {
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('equipment:create')
   const navigate = useNavigate()
 
   // ─── 子设备树状态 ──────────────────────────────────────────────────────────
@@ -728,7 +731,7 @@ export default function EquipmentTreeBrowser({ rootId, rootLevelDepth = 1, onRef
             <Button size="small" type="text" icon={<EyeOutlined />}
               onClick={() => navigate(`/equipment/${record.id}`)} />
           </Tooltip>
-          {record._type !== 'ancestor' && (
+          {canCreate && record._type !== 'ancestor' && (
             <Tooltip title="添加子设备">
               <Button size="small" type="text" icon={<PlusOutlined />}
                 onClick={() => openAddModal(record)} />
@@ -741,7 +744,7 @@ export default function EquipmentTreeBrowser({ rootId, rootLevelDepth = 1, onRef
     getIndentLevel, expandedKeys,
     highlightText, getActualLevel,
     toggleExpand,
-    navigate, openAddModal, partTypeOptions
+    navigate, openAddModal, partTypeOptions, canCreate
   ])
 
   // ─── 搜索结果表格列定义（精简版，无树特有功能） ────────────────────────

@@ -1,35 +1,49 @@
 import React, { useEffect, useState } from 'react'
-import { Row, Col, Card, Statistic, Table, Spin, Typography } from 'antd'
+import { Row, Col, Card, Statistic, Table, Spin, Typography, Empty } from 'antd'
 import {
   ToolOutlined, ThunderboltOutlined, AppstoreAddOutlined,
   FileTextOutlined, WarningOutlined
 } from '@ant-design/icons'
-import { equipmentApi, overhaulApi } from '../api'
-import { contractApi } from '../api'
+import { dashboardApi, overhaulApi, contractApi } from '../api'
+import { useAuth } from '../contexts/AuthContext'
 
 const { Title } = Typography
 
 export default function Dashboard() {
+  const { hasPermission } = useAuth()
   const [loading, setLoading] = useState(true)
-  const [stats, setStats] = useState({})
+  const [stats, setStats] = useState({
+    total: 0, active: 0, inactive: 0, plans: [], contracts: [], canOverhaul: false, canContract: false
+  })
 
   useEffect(() => {
+    const canOverhaul = hasPermission('overhaul:view')
+    const canContract = hasPermission('contract:view')
     Promise.all([
-      equipmentApi.page({ page: 1, pageSize: 1, includeAllLevels: true }),
-      equipmentApi.page({ page: 1, pageSize: 1, statusFilter: '1', includeAllLevels: true }),
-      equipmentApi.page({ page: 1, pageSize: 1, statusFilter: '0', includeAllLevels: true }),
-      overhaulApi.listPlans({ page: 1, pageSize: 5 }),
-      contractApi.list({ page: 1, pageSize: 5 }),
-    ]).then(([all, active, inactive, plansRes, contractsRes]) => {
+      dashboardApi.stats(),
+      canOverhaul ? overhaulApi.listPlans({ page: 1, pageSize: 5 }) : Promise.resolve(null),
+      canContract ? contractApi.list() : Promise.resolve(null),
+    ]).then(([statsRes, plansRes, contractsRes]) => {
+      const s = statsRes?.data || {}
+      const total = s.totalEquipment || 0
+      const active = s.activeEquipment || 0
+      const planList = Array.isArray(plansRes?.data)
+        ? plansRes.data
+        : (plansRes?.data?.records || [])
+      const contractList = Array.isArray(contractsRes?.data) ? contractsRes.data : []
       setStats({
-        total: all.data?.total || 0,
-        active: active.data?.total || 0,
-        inactive: inactive.data?.total || 0,
-        plans: plansRes.data?.records || [],
-        contracts: contractsRes.data?.records || [],
+        total,
+        active,
+        inactive: Math.max(0, total - active),
+        plans: planList.slice(0, 5),
+        contracts: contractList.slice(0, 5),
+        canOverhaul,
+        canContract,
       })
+    }).catch(() => {
+      // 统计接口异常时保持空数据，不阻塞页面
     }).finally(() => setLoading(false))
-  }, [])
+  }, [hasPermission])
 
   if (loading) return <div style={{ padding: 80, textAlign: 'center' }}><Spin size="large" /></div>
 
@@ -67,12 +81,20 @@ export default function Dashboard() {
       <Row gutter={16}>
         <Col span={12}>
           <Card title={<><ToolOutlined /> 最近检修计划</>} bodyStyle={{ padding: '0 16px' }}>
-            <Table rowKey="id" columns={planCols} dataSource={stats.plans} pagination={false} size="small" />
+            {stats.canOverhaul ? (
+              <Table rowKey="id" columns={planCols} dataSource={stats.plans} pagination={false} size="small" />
+            ) : (
+              <Empty description="当前账号无检修管理查看权限" image={Empty.PRESENTED_IMAGE_SIMPLE} style={{ padding: '24px 0' }} />
+            )}
           </Card>
         </Col>
         <Col span={12}>
           <Card title={<><FileTextOutlined /> 最近合同</>} bodyStyle={{ padding: '0 16px' }}>
-            <Table rowKey="id" columns={contractCols} dataSource={stats.contracts} pagination={false} size="small" />
+            {stats.canContract ? (
+              <Table rowKey="id" columns={contractCols} dataSource={stats.contracts} pagination={false} size="small" />
+            ) : (
+              <Empty description="当前账号无合同管理查看权限" image={Empty.PRESENTED_IMAGE_SIMPLE} style={{ padding: '24px 0' }} />
+            )}
           </Card>
         </Col>
       </Row>

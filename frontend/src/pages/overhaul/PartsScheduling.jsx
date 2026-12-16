@@ -6,6 +6,7 @@ import dayjs from 'dayjs'
 import { fieldOptionApi } from '../../api/index'
 import { overhaulApi } from '../../api/overhaul'
 import { sparePartApi } from '../../api/spareParts'
+import { useAuth } from '../../contexts/AuthContext'
 
 // 将设备树转为 TreeSelect treeData
 const toTreeData = (nodes) => (nodes || []).map(n => ({
@@ -39,6 +40,9 @@ const SOURCE_MAP = {
 }
 
 export default function PartsScheduling({ open, onClose, itemId, onSaved, equipmentTreeRef, itemDeviceId = null }) {
+  const { hasPermission } = useAuth()
+  const canUpdate = hasPermission('overhaul:update')
+  const canDelete = hasPermission('overhaul:delete')
   const { message } = App.useApp()
   const navigate = useNavigate()
   const [data, setData] = useState([])
@@ -283,7 +287,7 @@ export default function PartsScheduling({ open, onClose, itemId, onSaved, equipm
         />
       ),
     },
-    {
+    ...(canDelete ? [{
       title: '操作',
       width: 55,
       render: (_, __, rowIndex) => (
@@ -295,7 +299,7 @@ export default function PartsScheduling({ open, onClose, itemId, onSaved, equipm
           onClick={() => handleDelete(rowIndex)}
         />
       ),
-    },
+    }] : []),
   ]
 
   return (
@@ -310,12 +314,15 @@ export default function PartsScheduling({ open, onClose, itemId, onSaved, equipm
         width={1100}
         destroyOnHidden
         confirmLoading={saving}
+        footer={canUpdate ? undefined : <Button onClick={onClose}>关闭</Button>}
       >
         <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontWeight: 500 }}>备品备件清单（{data.length} 项）</span>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openAddModal}>
-            添加备件
-          </Button>
+          {canUpdate && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={openAddModal}>
+              添加备件
+            </Button>
+          )}
         </div>
 
         <Table
